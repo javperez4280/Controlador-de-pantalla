@@ -324,12 +324,13 @@ final class ModoJuego implements MotorJuego.Salida {
     private static class Dedo { boolean quiere, pulso, levantar; float x, y, px, py, bx, by; long quieto; GestureDescription.StrokeDescription trazo; }
     private Dedo[] dedos = new Dedo[0];
     private boolean enviando;
+    private long ultimo;                                         // última vez que el motor avisó algo
     private Path barrido;
 
     @Override public void jugar(float px, float py, float mx, float my, boolean[] b) {
         if (estado != JUGANDO || panel != null) return;
         Point t = s.tamano(); float k = Math.min(t.x, t.y);
-        long ya = android.os.SystemClock.uptimeMillis();
+        long ya = ultimo = android.os.SystemClock.uptimeMillis();
         Dedo d = dedos[0]; Perfil.Control c = perfil.de(Perfil.PALANCA);
         if (c != null && perfil.tipo != Perfil.DESLIZAR) {
             d.bx = c.x * t.x; d.by = c.y * t.y;
@@ -380,6 +381,7 @@ final class ModoJuego implements MotorJuego.Salida {
         enviando = s.dispatchGesture(g.build(), new AccessibilityService.GestureResultCallback() {
             @Override public void onCompleted(GestureDescription x) {
                 enviando = false; boolean mas = barrido != null;
+                if (android.os.SystemClock.uptimeMillis() - ultimo > 600) for (Dedo d : dedos) d.quiere = false;   // sin noticias de la cámara: suelta
                 for (Dedo d : dedos) { if (d.trazo != null && !d.trazo.willContinue()) d.trazo = null; mas |= d.trazo != null || d.quiere || d.pulso; }
                 if (mas) tramo();
             }
