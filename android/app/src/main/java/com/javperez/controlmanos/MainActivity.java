@@ -17,7 +17,7 @@ import android.widget.*;
 
 public class MainActivity extends Activity {
     private LinearLayout caja;
-    private Button bCamara, bAcceso, bInfo, bPrincipal;
+    private Button bCalibrar, bCamara, bAcceso, bInfo, bPrincipal;
     private TextView estado;
     private SharedPreferences ajustes;
     private boolean pidio;
@@ -44,14 +44,16 @@ public class MainActivity extends Activity {
                 .setPositiveButton("Abrir", (d, w) -> startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))))
                 .setNegativeButton("Cerrar", null).show());
 
+        bCalibrar = boton("Calibración automática", false, v -> { if (CamaraService.actual != null) CamaraService.actual.calibrar(); });
+
         titulo("Ajustes");
         barra("Velocidad del puntero", "velocidad", 50);
         barra("Facilidad para tocar", "facilidad", 45);
 
         titulo("Gestos");
-        gesto("Mover", "Mové la mano. Despacio es más preciso; rápido llega más lejos.");
+        gesto("Mover", "Mové la mano frente a la cámara. El puntero va a donde la ponés.");
         gesto("Tocar", "Juntá pulgar e índice. Si los dejás juntos, mantiene apretado o arrastra.");
-        gesto("Reacomodar", "Cerrá el puño, llevá la mano a otro lado y abrila. El puntero no se mueve.");
+        gesto("Subir o bajar", "Apuntá con el índice solo, hacia arriba o hacia abajo, y mantenelo.");
         gesto("Atrás", "Juntá pulgar y dedo medio, con el índice separado.");
         gesto("Pasar al siguiente", "Juntá pulgar y anular. Desliza la pantalla hacia arriba.");
         gesto("Inicio", "Hacé la V y mantenela un segundo.");
@@ -80,6 +82,7 @@ public class MainActivity extends Activity {
         bAcceso.setVisibility(a ? View.GONE : View.VISIBLE);
         bInfo.setVisibility(a || Build.VERSION.SDK_INT < 33 ? View.GONE : View.VISIBLE);
         bPrincipal.setVisibility(c && a ? View.VISIBLE : View.GONE);
+        bCalibrar.setVisibility(on ? View.VISIBLE : View.GONE);
         bPrincipal.setText(on ? "Apagar" : "Prender la pelotita");
         estado.setText(!c || !a ? "Falta dar estos permisos, una sola vez:"
                 : on ? "Está prendido. Ya podés ir a cualquier app." : "Todo listo para usarlo en cualquier app.");

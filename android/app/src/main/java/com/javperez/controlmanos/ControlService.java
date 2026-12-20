@@ -95,8 +95,31 @@ public class ControlService extends AccessibilityService {
         puntero.setVisibility(android.view.View.GONE);
         ventanas.addView(puntero, lPuntero);
     }
+    private android.widget.TextView cartel;
+    private static final String[] PASOS = {"Abrí la mano frente a la cámara y dejala quieta",
+            "Juntá el pulgar y el índice, y dejalos juntos", "Abrí la mano y hacé círculos grandes, hasta donde llegues cómodo"};
+    private final Runnable sacarCartel = () -> { if (cartel != null) { ventanas.removeView(cartel); cartel = null; } };
+    void calibracion(int paso, float avance, boolean bien) {
+        if (ventanas == null) return;
+        if (paso == 0 && !bien) { hilo.post(sacarCartel); return; }
+        hilo.removeCallbacks(sacarCartel);
+        if (cartel == null) {
+            float dp = getResources().getDisplayMetrics().density;
+            cartel = new android.widget.TextView(this);
+            cartel.setTextColor(0xFFEEF6EE); cartel.setTextSize(20); cartel.setGravity(Gravity.CENTER);
+            int m = Math.round(20 * dp); cartel.setPadding(m, m, m, m);
+            android.graphics.drawable.GradientDrawable f = new android.graphics.drawable.GradientDrawable();
+            f.setColor(0xF20B1916); f.setCornerRadius(18 * dp); f.setStroke(Math.round(2 * dp), 0xFFFFC83D); cartel.setBackground(f);
+            WindowManager.LayoutParams l = capa(Math.round(Math.min(tamano().x * .86f, 420 * dp)), false);
+            l.height = WindowManager.LayoutParams.WRAP_CONTENT; l.gravity = Gravity.CENTER;
+            ventanas.addView(cartel, l);
+        }
+        String t = paso == 0 ? "Listo, quedó calibrado para tu mano" : paso + " de 3. " + PASOS[paso - 1] + "\n" + Math.round(avance * 100) + "%";
+        if (!t.contentEquals(cartel.getText())) cartel.setText(t);
+        if (paso == 0) { vibrar(40); hilo.postDelayed(sacarCartel, 1800); }
+    }
     void ocultar() {
-        soltar(true);
+        soltar(true); hilo.removeCallbacks(sacarCartel); sacarCartel.run();
         if (bola == null) return;
         ventanas.removeView(bola); ventanas.removeView(puntero);
         bola = null; puntero = null;
@@ -187,18 +210,19 @@ public class ControlService extends AccessibilityService {
     }
 
     void gesto(MotorGestos.Gesto g, float x) {
-        vibrar(25);
+        boolean sube = g == MotorGestos.Gesto.SUBIR;
+        if (!sube && g != MotorGestos.Gesto.BAJAR) vibrar(25);
         switch (g) {
             case ATRAS: performGlobalAction(GLOBAL_ACTION_BACK); break;
             case INICIO: performGlobalAction(GLOBAL_ACTION_HOME); break;
             case RECIENTES: performGlobalAction(GLOBAL_ACTION_RECENTS); break;
             case NOTIFICACIONES: performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS); break;
-            case DESLIZAR:
+            case SUBIR: case BAJAR: case DESLIZAR:
                 if (enviando) break;
                 Point t = tamano();
-                Path p = new Path(); p.moveTo(x, t.y * .70f); p.lineTo(x, t.y * .30f);
+                Path p = new Path(); p.moveTo(x, t.y * (sube ? .35f : .70f)); p.lineTo(x, t.y * (sube ? .70f : .35f));
                 dispatchGesture(new GestureDescription.Builder()
-                        .addStroke(new GestureDescription.StrokeDescription(p, 0, 220)).build(), null, null);
+                        .addStroke(new GestureDescription.StrokeDescription(p, 0, g == MotorGestos.Gesto.DESLIZAR ? 220 : 320)).build(), null, null);
         }
     }
     void vibrar(int ms) {

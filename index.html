@@ -33,6 +33,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #bola{position:fixed;left:0;top:0;width:92px;height:92px;border-radius:50%;overflow:hidden;background:#000;border:4px solid var(--suave);box-shadow:0 6px 20px #0008;z-index:20;touch-action:none;padding:0}
 #bola.mano{border-color:var(--acento)}#bola.toca{border-color:var(--toque)}#bola.pausa{opacity:.5}
 #bola video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);pointer-events:none;display:block}
+#huesos{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #puntero{position:fixed;left:-22px;top:-22px;width:44px;height:44px;border-radius:50%;border:4px solid var(--acento);background:#ffc83d33;pointer-events:none;z-index:40;display:none}
 #puntero i{position:absolute;inset:0;margin:auto;width:8px;height:8px;border-radius:50%;background:#fff}
 #puntero.toca{border-color:var(--toque);background:#ff6b4a99}#puntero.frena{border-color:var(--suave);background:#a5c2b844}
@@ -41,6 +42,10 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 input[type=range]{width:100%;height:36px;accent-color:var(--acento)}
 #ajustes div{display:flex;gap:10px}
 #ajustes button{flex:1;min-height:54px;border-radius:14px;background:var(--linea);font-weight:600}
+#calib{position:fixed;left:16px;right:16px;top:22%;max-width:440px;margin:auto;padding:22px;border-radius:18px;background:#0b1916f2;border:2px solid var(--acento);z-index:30;text-align:center}
+#calib p{margin:0 0 14px;font-size:21px;font-weight:600;min-height:62px}
+#calib progress{width:100%;height:14px;accent-color:var(--acento)}
+#calib button{margin-top:14px;min-height:52px;padding:0 26px;border-radius:14px;background:var(--linea);font-weight:600}
 #inicio{position:fixed;inset:0;z-index:50;background:var(--fondo);display:flex;flex-direction:column;justify-content:center;gap:18px;padding:28px;max-width:520px;margin:auto}
 #inicio h1{font-size:34px;line-height:1.1;margin:0}
 #inicio ul{margin:0;padding-left:20px;color:var(--suave)}#inicio li{margin:8px 0}#inicio b{color:var(--tinta)}
@@ -63,11 +68,13 @@ input[type=range]{width:100%;height:36px;accent-color:var(--acento)}
 <div id="estado" role="status">Mostrale la mano a la cámara</div>
 
 <div id="ajustes" hidden>
-  <label>Velocidad del puntero<input id="vel" type="range" min="0.2" max="1.8" step="0.1" value="1"></label>
-  <label>Facilidad para tocar<input id="sens" type="range" min="0.18" max="0.45" step="0.01" value="0.3"></label>
+  <label>Velocidad del puntero<input id="vel" type="range" min="1" max="2.4" step="0.1" value="1.5"></label>
+  <label>Facilidad para tocar<input id="sens" type="range" min="0.22" max="0.5" step="0.02" value="0.36"></label>
+  <div style="margin-bottom:10px"><button id="calibrar">Calibración automática</button></div>
   <div><button id="pausar">Pausar</button><button id="cerrar">Cerrar</button></div>
 </div>
-<button id="bola" aria-label="Abrir ajustes"><video id="video" playsinline muted autoplay></video></button>
+<button id="bola" aria-label="Abrir ajustes"><video id="video" playsinline muted autoplay></video><canvas id="huesos" width="168" height="168"></canvas></button>
+<div id="calib" hidden><p id="calTexto" role="status"></p><progress id="calBarra" max="1" value="0"></progress><button id="calSaltar">Saltar</button></div>
 <div id="puntero"><i></i></div>
 
 <div id="inicio">
@@ -76,13 +83,12 @@ input[type=range]{width:100%;height:36px;accent-color:var(--acento)}
     <li><b>Mover:</b> mové la mano frente a la cámara.</li>
     <li><b>Tocar:</b> juntá el pulgar y el índice.</li>
     <li><b>Arrastrar:</b> dejalos juntos y mové la mano.</li>
-    <li><b>Reacomodar:</b> cerrá el puño, mové la mano y abrila.</li>
+    <li><b>Subir o bajar en la lista:</b> apuntá con el índice hacia arriba o hacia abajo.</li>
     <li><b>Pantalla anterior:</b> juntá el pulgar y el dedo medio.</li>
-    <li><b>Bajar en la lista:</b> juntá el pulgar y el anular.</li>
     <li><b>Volver a Globos:</b> hacé la V un segundo.</li>
   </ul>
   <button id="empezar">Activar cámara</button>
-  <p id="aviso" role="status">Apoyá el celu a unos 40 cm. La imagen no sale de tu celu.</p>
+  <p id="aviso" role="status">Apoyá el celu a unos 40 cm, con luz de frente y la mano entera a la vista. La imagen no sale de tu celu.</p>
 </div>
 
 <script>
@@ -98,7 +104,7 @@ function aviso(t,mal){$('aviso').textContent=t;$('aviso').classList.toggle('mal'
 async function crearDetector(){
   const v=await import(LIB+'/vision_bundle.mjs');
   const f=await v.FilesetResolver.forVisionTasks(LIB+'/wasm');
-  const crear=d=>v.HandLandmarker.createFromOptions(f,{baseOptions:{modelAssetPath:MODELO,delegate:d},runningMode:'VIDEO',numHands:1});
+  const crear=d=>v.HandLandmarker.createFromOptions(f,{baseOptions:{modelAssetPath:MODELO,delegate:d},runningMode:'VIDEO',numHands:1,minHandDetectionConfidence:.45,minHandPresenceConfidence:.45,minTrackingConfidence:.4});
   try{return await crear('GPU')}catch(e){return await crear('CPU')}
 }
 async function abrirCamara(){
@@ -123,7 +129,7 @@ $('empezar').onclick=async()=>{
     aviso('Cargando el detector de manos. La primera vez tarda un poco…');
     detector=detector||await crearDetector();
   }catch(e){console.error(e);aviso('No se pudo cargar el detector. Revisá internet y probá de nuevo.',1);b.disabled=false;return}
-  $('inicio').hidden=true;noApagar();
+  $('inicio').hidden=true;noApagar();if(!ajusteMano)empezarCal();
 };
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden)olvidar();
@@ -131,48 +137,109 @@ document.addEventListener('visibilitychange',()=>{
 });
 
 /* ---------- De la mano al puntero ---------- */
-// Mismo motor que la app Android (MotorGestos.java): el puntero sigue los nudillos, no las puntas de los dedos
+// El puntero va directo a donde está la mano y sigue los nudillos, que no se corren al juntar los dedos
 const suave=v=>{v=lim(v,0,1);return v*v*(3-2*v)},alfa=(fc,dt)=>{const r=2*Math.PI*fc*dt;return r/(r+1)};
 const nuevoFiltro=()=>({v:0,d:0,ok:false});
 function filtrar(f,v,dt){if(!f.ok){f.v=v;f.d=0;f.ok=true;return v}   // One Euro
-  f.d+=alfa(1,dt)*((v-f.v)/dt-f.d);f.v+=alfa(1.2+5*Math.abs(f.d)/tam,dt)*(v-f.v);return f.v}
+  f.d+=alfa(1,dt)*((v-f.v)/dt-f.d);f.v+=alfa(1+.008*Math.abs(f.d),dt)*(v-f.v);return f.v}
 let fx=nuevoFiltro(),fy=nuevoFiltro(),tam=1,ultimo=0,visto=0,apretado=false,arrastra=false,ancla=[0,0];
-let curX=-1,curY=-1,pinzaVista=0,cuadros=0,activa=0,abiertos=0,poseVista=0,poseDesde=0,poseUsada=false;
-function olvidar(){soltar(true);visto=0;fx=nuevoFiltro();fy=nuevoFiltro();pinzaVista=cuadros=activa=poseVista=0;
-  puntero.style.display='none';bola.classList.remove('mano')}
-function procesar(p,t,w,h){           // p = 21 puntos de la mano, o null
-  if(!p){if(visto&&t-visto>300){olvidar();estado.textContent='No veo la mano'}return}
+let curX=-1,curY=-1,pinzaVista=0,cuadros=0,activa=0,abiertos=0,poseVista=0,poseDesde=0,poseUsada=false,flechaVista=0,flechaT=0;
+function olvidar(){soltar(true);visto=0;fx=nuevoFiltro();fy=nuevoFiltro();pinzaVista=cuadros=activa=poseVista=saltos=flechaVista=0;historial=[];desvio=[0,0];
+  puntero.style.display='none';bola.classList.remove('mano');hx.clearRect(0,0,hc.width,hc.height)}
+/* Calibración: mide los dedos abiertos, los dedos juntos y hasta dónde llega la mano cómoda */
+let ajusteMano=null,cal=null;
+try{ajusteMano=JSON.parse(localStorage.getItem('manos3-cal'))}catch(e){}
+const PASOS=['Abrí la mano frente a la cámara y dejala quieta','Juntá el pulgar y el índice, y dejalos juntos','Abrí la mano y hacé círculos grandes, hasta donde llegues cómodo'];
+function empezarCal(){if(!detector)return;if(pausado)pausar(false);olvidar();$('ajustes').hidden=true;cal={n:0,s:0,ab:[],ju:[],x:[],y:[]};$('calib').hidden=false;verCal()}
+function verCal(){$('calTexto').textContent=`${cal.n+1} de 3. ${PASOS[cal.n]}`;$('calBarra').value=cal.s}
+function finCal(texto){cal=null;$('calib').hidden=true;olvidar();dichoT=performance.now()+2500;decir(texto)}
+const media=a=>a.reduce((x,y)=>x+y,0)/a.length;
+function pasoCal(x,y,d8,puno,dt,vertical){
+  const c=cal;
+  if(c.n===0){if(!puno&&d8>.45){c.ab.push(d8);c.s+=dt/1.5}}
+  else if(c.n===1){if(!puno&&d8<media(c.ab)*.6){c.s+=dt/1.5;if(c.s>.3)c.ju.push(d8)}else c.s=Math.max(0,c.s-dt)}
+  else{c.s+=dt/7;if(c.s>.12){c.x.push(x);c.y.push(y)}}
+  if(c.s>=1){c.s=0;c.n++;if(navigator.vibrate)navigator.vibrate(30)}
+  if(c.n<3){verCal();return}
+  const lado=a=>{a.sort((p,q)=>p-q);const i=a[a.length*.04|0],f=a[a.length*.96|0];return[(i+f)/2,lim(.94/Math.max(f-i,.01),1,2.6)]};
+  const[cx,gx]=lado(c.x),[cy,gy]=lado(c.y),ab=media(c.ab),ju=media(c.ju);
+  ajusteMano={cx,cy,gx,gy,vertical};$('vel').value=1.5;$('sens').value=lim(ju+Math.max(.08,(ab-ju)*.3),.22,.5);
+  try{localStorage.setItem('manos3-cal',JSON.stringify(ajusteMano));for(const k of['vel','sens'])localStorage.setItem('manos3-'+k,$(k).value)}catch(e){}
+  finCal('Listo, quedó calibrado para tu mano')}
+let saltos=0,previa=[0,0],historial=[],desvio=[0,0];
+function procesar(p,t,w,h,m){         // p = 21 puntos de la mano (o null) en la imagen; m = los mismos en 3D
+  if(!p){if(visto&&t-visto>450){olvidar();decir(oscuro?'Hay poca luz: prendé una luz o acercate a una ventana':'No veo la mano')}return}
   const q=p.map(o=>[(1-o.x)*w/h,o.y]),dist=(a,b)=>Math.hypot(q[a][0]-q[b][0],q[a][1]-q[b][1]);
   const ta=Math.max(dist(0,9),dist(5,17)*1.2,1e-4);
-  if(!visto){tam=ta;ultimo=t-33;estado.textContent='Juntá pulgar e índice para tocar';if(curX<0){curX=innerWidth/2;curY=innerHeight/2}}
+  // Un salto imposible es casi siempre una detección equivocada (la cara, el fondo): se ignora, salvo que se repita
+  const cm=i=>(q[5][i]+q[9][i]+q[13][i]+q[17][i])/4,mano=[cm(0),cm(1)];
+  if(visto&&t-visto<200&&saltos<3&&(Math.hypot(mano[0]-previa[0],mano[1]-previa[1])>tam*(.6+(t-visto)*.008)||ta>tam*1.8||ta<tam*.5)){saltos++;return}
+  const nueva=visto&&(saltos>=3||t-visto>=200);saltos=0;
+  if(nueva){fx=nuevoFiltro();fy=nuevoFiltro();tam=ta;if(apretado)soltar(true);activa=pinzaVista=cuadros=0;historial=[]}
+  previa=mano;consejo(q,ta,w/h,t);
+  if(!visto){tam=ta;ultimo=t-33;if(curX<0){curX=innerWidth/2;curY=innerHeight/2}}
   const dt=lim((t-ultimo)/1000,.005,.1);ultimo=visto=t;tam+=(ta-tam)*.15;
-  const prom=i=>(q[5][i]+q[9][i]+q[13][i]+q[17][i])/4,primero=!fx.ok,ox=fx.v,oy=fy.v;
-  const nx=filtrar(fx,prom(0),dt),ny=filtrar(fy,prom(1),dt),dx=primero?0:(nx-ox)/tam,dy=primero?0:(ny-oy)/tam;
-  const d8=dist(4,8)/ta,d12=dist(4,12)/ta,d16=dist(4,16)/ta,u=+$('sens').value;
-  const recto=k=>dist(k,0)>dist(k-2,0)*1.15,doblado=k=>dist(k,0)<dist(k-2,0)*1.02;
-  const puno=[8,12,16,20].every(doblado);
+  const C=ajusteMano&&ajusteMano.vertical===(w<h)?ajusteMano:{cx:.5,cy:.55,gx:1.5,gy:1.5},G=$('vel').value/1.5;
+  const nx=filtrar(fx,((mano[0]/(w/h)-C.cx)*C.gx*G+.5)*innerWidth,dt),ny=filtrar(fy,((mano[1]-C.cy)*C.gy*G+.5)*innerHeight,dt);
+  historial.push([t,nx,ny]);while(historial.length>1&&t-historial[0][0]>130)historial.shift();
+  // Los dedos se miden en 3D: en la imagen plana, una mano inclinada parece juntarlos o separarlos
+  const d3=m?(a,b)=>Math.hypot(m[a].x-m[b].x,m[a].y-m[b].y,m[a].z-m[b].z):dist,t3=m?Math.max(d3(0,9),d3(5,17)*1.2,1e-4):ta;
+  const junta=k=>{const z=d3(4,k)/t3;return Math.min(z,(z+dist(4,k)/ta)/2)},d8=junta(8),d12=junta(12),d16=junta(16),u=+$('sens').value;
+  const recto=k=>d3(k,0)>d3(k-2,0)*1.15,doblado=k=>d3(k,0)<d3(k-2,0)*1.02;
+  const puno=[8,12,16,20].every(doblado)&&d3(5,8)<.9*(d3(5,6)+d3(6,7)+d3(7,8));
+  if(cal){pasoCal(mano[0]/(w/h),mano[1],d8,puno,dt,w<h);return}
+  // Índice solo, hacia arriba o abajo (no hacia la cámara): sube o baja
+  const ix=q[8][0]-q[5][0],iy=q[8][1]-q[5][1],derecho=d3(5,8)>.9*(d3(5,6)+d3(6,7)+d3(7,8)),solo=(recto(8)||derecho)&&d8>u*1.3&&doblado(12)&&doblado(16)&&doblado(20);
+  const flecha=solo&&!activa&&Math.abs(iy)>ta*.5&&Math.abs(iy)>Math.abs(ix)*1.4?(iy<0?-1:1):0;
+  if(flecha!==flechaVista){flechaVista=flecha;flechaT=t+300}
+  const desliza=flecha&&t>=flechaT;if(desliza){flechaT=t+450;gesto(flecha<0?'subir':'bajar')}
   // Gestos de juntar dedos: el índice manda aunque el medio quede cerca
-  if(activa){const z=[0,d8,d12,d16][activa];abiertos=z>u*1.45?abiertos+1:0;if(abiertos>=2)activa=pinzaVista=cuadros=0}
-  else{const c=puno?0:d8<u?1:d12<u*.9&&d8>u*1.4?2:d16<u*.9&&d8>u*1.4&&d12>u*1.3?3:0;
+  if(activa){const z=[0,d8,d12,d16][activa];abiertos=z>u+.11?abiertos+1:0;if(abiertos>=2)activa=pinzaVista=cuadros=0}
+  else{const c=puno?0:d8<u?1:solo?0:d12<u*.9&&d8>u*1.4?2:d16<u*.9&&d8>u*1.4&&d12>u*1.3?3:0;
     cuadros=c===pinzaVista?cuadros+1:1;pinzaVista=c;
-    if(c&&cuadros>=(c===1?2:4)){activa=c;abiertos=0;if(c===2)gesto('atras');if(c===3)gesto('deslizar')}}
-  const toca=activa===1,frena=puno&&!apretado;
-  if(!frena){const v=Math.hypot(dx,dy)/dt;let g=(.22+.62*suave((v-.5)/3.5))*suave((v-.03)/.12);
-    if(!apretado&&Math.min(d8,d12,d16)<u*1.7)g*=.3;
-    if(apretado&&!arrastra){if(Math.hypot(nx-ancla[0],ny-ancla[1])/tam>.16)arrastra=true;else g=0}
-    const k=g*$('vel').value*(innerWidth+innerHeight)/2;
-    curX=lim(curX+dx*k,1,innerWidth-2);curY=lim(curY+dy*k,1,innerHeight-2)}
-  const x=curX,y=curY;puntero.style.display='block';puntero.style.transform=`translate(${x}px,${y}px)`;
-  puntero.classList.toggle('frena',frena);bola.classList.add('mano');
-  if(toca&&!apretado){apretado=true;arrastra=false;ancla=[nx,ny];puntero.classList.add('toca');bola.classList.add('toca');bajar(x,y)}
-  else{mover(x,y);if(!toca&&apretado)soltar(false)}
+    if(c&&cuadros>=(c===1?2:6)){activa=c;abiertos=0;if(c===2)gesto('atras');if(c===3)gesto('deslizar')}}
+  const toca=activa===1,px=innerWidth,py=innerHeight;
+  if(toca&&!apretado){                 // toca donde apuntabas antes de empezar a cerrar los dedos
+    const a=historial[0];desvio=[a[1]-nx,a[2]-ny];ancla=[mano[0],mano[1]];arrastra=false;
+    curX=lim(a[1],1,px-2);curY=lim(a[2],1,py-2);apretado=true}
+  else if(apretado){                   // quieto hasta que la mano se mueve de verdad: ahí arrastra
+    if(!arrastra&&Math.hypot(mano[0]-ancla[0],mano[1]-ancla[1])>tam*.18){arrastra=true;desvio=[curX-nx,curY-ny]}
+    if(arrastra){curX=lim(nx+desvio[0],1,px-2);curY=lim(ny+desvio[1],1,py-2)}}
+  else if(flecha)desvio=[curX-nx,curY-ny];   // mientras apunta, el puntero espera
+  else{const e=Math.exp(-dt*6);desvio=[desvio[0]*e,desvio[1]*e];   // al soltar vuelve de a poco, sin pegar un salto
+    curX=lim(nx+desvio[0],1,px-2);curY=lim(ny+desvio[1],1,py-2)}
+  const x=curX,y=curY;puntero.style.display='block';puntero.style.transform=`translate(${x}px,${y}px)`;bola.classList.add('mano');
+  if(toca&&!toque){puntero.classList.add('toca');bola.classList.add('toca');bajar(x,y)}
+  else{mover(x,y);if(!toca&&apretado){desvio=[curX-nx,curY-ny];soltar(false)}}
   let pose=0;if(!activa&&!pinzaVista&&recto(8)&&recto(12)&&doblado(16)&&doblado(20))pose=1;
   if(pose!==poseVista){poseVista=pose;poseDesde=t;poseUsada=false}
   if(pose&&!poseUsada&&t-poseDesde>800){poseUsada=true;gesto('inicio')}
 }
+let dicho='',dichoT=0,oscuro=false;
+function decir(x){if(x!==dicho){dicho=x;estado.textContent=x}}
+function consejo(q,ta,asp,t){          // dice qué corregir cuando la mano se ve mal
+  const fuera=q.some(o=>o[0]<.01||o[0]>asp-.01||o[1]<.01||o[1]>.99);
+  const x=oscuro?'Hay poca luz: prendé una luz o acercate a una ventana':ta<.13?'Acercá un poco la mano':ta>.55?'Alejá un poco la mano':fuera?'Poné la mano entera dentro de la cámara':'Juntá pulgar e índice para tocar';
+  if(x===dicho)dichoT=t;else if(t-dichoT>500){decir(x);dichoT=t}}
+const HUESOS=[[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[0,17]],hc=$('huesos'),hx=hc.getContext('2d');
+function dibujarMano(p,w,h){           // lo que está detectando, encima de la camarita
+  const n=hc.width;hx.clearRect(0,0,n,n);if(!p)return;const k=n/Math.min(w,h),ox=(n-w*k)/2,oy=(n-h*k)/2;
+  hx.strokeStyle=apretado?'#ff6b4a':'#ffc83d';hx.lineWidth=5;hx.lineCap=hx.lineJoin='round';
+  for(const l of HUESOS){hx.beginPath();for(const i of l)hx.lineTo((1-p[i].x)*w*k+ox,p[i].y*h*k+oy);hx.stroke()}}
+// Con poca luz se aclara la imagen antes de buscar la mano
+const ml=document.createElement('canvas'),mx=ml.getContext('2d',{willReadFrequently:true}),cl=document.createElement('canvas'),cx=cl.getContext('2d');ml.width=32;ml.height=24;
+let luz=128,luzT=0;
+function imagen(t){
+  if(t-luzT>400){luzT=t;mx.drawImage(video,0,0,32,24);const a=mx.getImageData(0,0,32,24).data;let z=0;
+    for(let i=0;i<a.length;i+=4)z+=.3*a[i]+.59*a[i+1]+.11*a[i+2];luz=z/768;oscuro=luz<(oscuro?28:20)}
+  if(luz>75||!('filter' in cx))return video;
+  const w=video.videoWidth,h=video.videoHeight,k=Math.min(1,640/Math.max(w,h)),a=Math.round(w*k),b=Math.round(h*k);
+  if(cl.width!==a||cl.height!==b){cl.width=a;cl.height=b}
+  cx.filter=`brightness(${lim(105/Math.max(luz,1),1,5).toFixed(2)})`;cx.drawImage(video,0,0,a,b);return cl}
 function gesto(g){
   const n=document.querySelectorAll('nav button'),i=[...n].findIndex(b=>b.dataset.ver===vista);
-  if(navigator.vibrate)navigator.vibrate(25);
+  if(navigator.vibrate&&g!=='subir'&&g!=='bajar')navigator.vibrate(25);
+  if((g==='subir'||g==='bajar')&&vista==='lista')$('lista').scrollBy({top:$('lista').clientHeight*(g==='subir'?-.4:.4),behavior:'smooth'});
   if(g==='atras')n[(i+2)%3].click();
   if(g==='inicio')n[0].click();
   if(g==='deslizar'&&vista==='lista')$('lista').scrollBy({top:$('lista').clientHeight*.7,behavior:'smooth'});
@@ -188,8 +255,12 @@ function emitir(el,tipo,x,y,b){
 function conScroll(el){for(;el&&el!==document.documentElement;el=el.parentElement){
   if(el.tagName==='CANVAS'||el===bola)return null;
   if(/auto|scroll/.test(getComputedStyle(el).overflowY)&&el.scrollHeight>el.clientHeight)return el}return null}
+function cercano(x,y){                 // si erra por poco, toca el botón de al lado
+  const e=document.elementFromPoint(x,y)||document.body;if(e.tagName==='CANVAS'||e.closest('button,input'))return e;
+  for(const d of[14,28])for(let k=0;k<8;k++){const c=document.elementFromPoint(x+d*Math.cos(k*.785),y+d*Math.sin(k*.785)),b=c&&c.closest('button,input');if(b&&b!==bola)return b}
+  return e}
 function bajar(x,y){
-  const el=document.elementFromPoint(x,y)||document.body;inercia=null;
+  const el=cercano(x,y);inercia=null;
   toque={el,x0:x,y0:y,x,y,vy:0,t:performance.now(),movio:false,scroll:conScroll(el)};
   emitir(el,'mousedown',x,y,1);ponerRango(x);
 }
@@ -225,11 +296,12 @@ bola.onclick=()=>{if(arrastro){arrastro=false;return}
   if(pausado)pausar(false);else $('ajustes').hidden=!$('ajustes').hidden};
 function pausar(v){pausado=v;bola.classList.toggle('pausa',v);$('ajustes').hidden=true;
   if(v)olvidar();
-  estado.textContent=v?'En pausa. Tocá la pelotita con el dedo para seguir.':'Mostrale la mano a la cámara'}
+  dicho='';estado.textContent=v?'En pausa. Tocá la pelotita con el dedo para seguir.':'Mostrale la mano a la cámara'}
+$('calibrar').onclick=empezarCal;$('calSaltar').onclick=()=>finCal('Podés calibrar cuando quieras tocando la pelotita');
 $('pausar').onclick=()=>pausar(true);
 $('cerrar').onclick=()=>$('ajustes').hidden=true;
-for(const id of['vel','sens']){try{const v=localStorage.getItem('manos2-'+id);if(v)$(id).value=v}catch(e){}
-  $(id).addEventListener('input',()=>{try{localStorage.setItem('manos2-'+id,$(id).value)}catch(e){}})}
+for(const id of['vel','sens']){try{const v=localStorage.getItem('manos3-'+id);if(v)$(id).value=v}catch(e){}
+  $(id).addEventListener('input',()=>{try{localStorage.setItem('manos3-'+id,$(id).value)}catch(e){}})}
 
 /* ---------- Pruebas ---------- */
 let vista='globos';
@@ -244,7 +316,7 @@ addEventListener('resize',medir);
 const colores=['#ff6b4a','#ffc83d','#59c9a5','#6fb1ff','#f48fb1'];
 let globos=[],restos=[],puntos=0,prox=0;
 cg.addEventListener('pointerdown',e=>{const r=cg.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
-  for(let i=globos.length-1;i>=0;i--){const b=globos[i];if(Math.hypot(b.x-x,b.y-y)<b.r+12){globos.splice(i,1);
+  for(let i=globos.length-1;i>=0;i--){const b=globos[i];if(Math.hypot(b.x-x,b.y-y)<b.r+24){globos.splice(i,1);
     for(let k=0;k<10;k++)restos.push({x:b.x,y:b.y,a:k*.628,c:b.c,t:0});
     puntos++;$('puntos').textContent=puntos+(puntos===1?' globo':' globos');break}}});
 function jugar(dt,t){const w=cg.clientWidth,h=cg.clientHeight;if(!w)return;
@@ -269,8 +341,9 @@ for(let i=1;i<=30;i++){const b=document.createElement('button');b.innerHTML=`<sp
 let antesT=performance.now(),cuadro=-1;
 function bucle(t){requestAnimationFrame(bucle);const dt=lim((t-antesT)/1000,0,.05);antesT=t;
   if(detector&&!pausado&&video.readyState>=2&&video.currentTime!==cuadro){cuadro=video.currentTime;
-    let r=null;try{r=detector.detectForVideo(video,performance.now())}catch(e){console.error(e)}
-    procesar(r&&r.landmarks[0]||null,performance.now(),video.videoWidth,video.videoHeight)}
+    const ya=performance.now(),vw=video.videoWidth,vh=video.videoHeight;let r=null;
+    try{r=detector.detectForVideo(imagen(ya),ya)}catch(e){console.error(e)}
+    const p=r&&r.landmarks[0]||null;procesar(p,performance.now(),vw,vh,p&&r.worldLandmarks[0]);dibujarMano(p,vw,vh)}
   if(inercia){inercia.el.scrollTop+=inercia.v*dt*1000;inercia.v*=Math.pow(.05,dt);if(Math.abs(inercia.v)<.03)inercia=null}
   if(vista==='globos'&&$('inicio').hidden)jugar(dt,t)}
 medir();requestAnimationFrame(bucle);
