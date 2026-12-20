@@ -196,15 +196,15 @@ public class MotorGestos {
         if (habia) salida.perdida();
     }
 
-    private static boolean estirado(float[] q, int punta) { return d(q, punta, 0) > d(q, punta - 2, 0) * 1.15f; }
-    private static boolean doblado(float[] q, int punta) { return d(q, punta, 0) < d(q, punta - 2, 0) * 1.02f; }
-    private static float d(float[] q, int a, int b) {
+    static boolean estirado(float[] q, int punta) { return d(q, punta, 0) > d(q, punta - 2, 0) * 1.15f; }
+    static boolean doblado(float[] q, int punta) { return d(q, punta, 0) < d(q, punta - 2, 0) * 1.02f; }
+    static float d(float[] q, int a, int b) {
         float i = q[3 * a] - q[3 * b], j = q[3 * a + 1] - q[3 * b + 1], k = q[3 * a + 2] - q[3 * b + 2];
         return (float) Math.sqrt(i * i + j * j + k * k);
     }
-    private static float palma(float[] q) { return Math.max(Math.max(d(q, 0, 9), d(q, 5, 17) * 1.2f), 1e-4f); }
-    private static float junta(float[] q, float[] m, int k, float t, float t3) { float z = d(m, 4, k) / t3; return Math.min(z, (z + d(q, 4, k) / t) / 2); }
-    private static float lim(float v, float a, float b) { return Math.max(a, Math.min(b, v)); }
+    static float palma(float[] q) { return Math.max(Math.max(d(q, 0, 9), d(q, 5, 17) * 1.2f), 1e-4f); }
+    static float junta(float[] q, float[] m, int k, float t, float t3) { float z = d(m, 4, k) / t3; return Math.min(z, (z + d(q, 4, k) / t) / 2); }
+    static float lim(float v, float a, float b) { return Math.max(a, Math.min(b, v)); }
 
     // Filtro One Euro: firme con la mano quieta, sin retraso cuando se mueve
     private float filtrar(float[] f, float v, float dt) {

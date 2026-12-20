@@ -59,11 +59,19 @@ public class MainActivity extends Activity {
         gesto("Inicio", "Hacé la V y mantenela un segundo.");
         gesto("Apps recientes", "Levantá tres dedos, con el meñique doblado, un segundo.");
         gesto("Notificaciones", "Levantá solo el meñique un segundo.");
+        titulo("Modo juego");
+        gesto("1. Abrí el juego", "Entrá a una partida, hasta que se vean los botones en la pantalla.");
+        gesto("2. Mantené apretada la pelotita", "Tocá Modo juego. La app mira la pantalla, busca los botones y les pone un gesto a cada uno.");
+        gesto("3. Revisá y jugá", "Arrastrá lo que esté corrido, ponele nombre si querés y tocá Listo. Te muestra la lista de controles, y queda guardada para ese juego.");
+        gesto("Manos", "La izquierda camina y la derecha mira. Los botones se usan juntando el pulgar con otro dedo, con la V o con tres dedos.");
+        gesto("Dos puños un segundo", "Cambia entre jugar y usar el puntero, por ejemplo para los menús del juego.");
+        barra("Velocidad para mirar", "mirar", 50);
+        texto("Ojo: algunos juegos en línea no permiten este tipo de ayudas y pueden bloquear la cuenta. Fijate sus reglas antes.", 14, 0xFFA5C2B8, false, 12);
         titulo("La pelotita");
         gesto("Un toque", "Pausa o sigue. En pausa la cámara se apaga.");
         gesto("Arrastrar", "La cambia de lugar.");
-        gesto("Mantener apretada", "Abre esta pantalla.");
-        texto("La imagen de la cámara se analiza en tu celu. La app no la guarda ni la envía.", 14, 0xFFA5C2B8, false, 24);
+        gesto("Mantener apretada", "Abre el menú: modo juego, controles y esta pantalla.");
+        texto("La imagen de la cámara y lo que mira de la pantalla se analizan en tu celu. La app no los envía a ningún lado. Solo guarda el dibujito de cada botón de tus juegos.", 14, 0xFFA5C2B8, false, 24);
     }
     @Override protected void onResume() { super.onResume(); pintar(); }
     @Override public void onRequestPermissionsResult(int c, String[] p, int[] r) { pintar(); }
