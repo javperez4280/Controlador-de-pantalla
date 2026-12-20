@@ -1,0 +1,52 @@
+name: App Android
+on:
+  push:
+    branches: [main, app-android]
+    paths: ['android/**', '.github/workflows/android.yml']
+permissions: { contents: write }
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults: { run: { working-directory: android } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - name: Firma (se conserva para que las actualizaciones se instalen encima)
+        uses: actions/cache@v4
+        with: { path: ~/.android/debug.keystore, key: firma-v1 }
+      - name: Modelo de manos
+        run: |
+          mkdir -p app/src/main/assets app/src/debug/assets
+          curl -fsSL -o app/src/main/assets/hand_landmarker.task https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
+      - name: Compilar
+        id: comp
+        run: |
+          mkdir -p resultados
+          [ "$GITHUB_REF_NAME" = app-android ] && curl -fsSL -o app/src/debug/assets/mano.jpg https://raw.githubusercontent.com/spmallick/learnopencv/master/HandPose/right-frontal.jpg
+          set -o pipefail
+          gradle --no-daemon assembleRelease $([ "$GITHUB_REF_NAME" = app-android ] && echo assembleDebug) 2>&1 | tee resultados/compilacion.txt
+          cp app/build/outputs/apk/release/app-release.apk Control-con-manos.apk
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          { $BT/apksigner verify --print-certs -v Control-con-manos.apk; $BT/aapt2 dump badging Control-con-manos.apk | head -12; unzip -l Control-con-manos.apk | grep -E "\.so|\.task"; ls -l Control-con-manos.apk; } > resultados/apk.txt 2>&1
+      - name: Emulador
+        if: github.ref_name == 'app-android'
+        run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        if: github.ref_name == 'app-android'
+        continue-on-error: true
+        with: { api-level: 34, arch: x86_64, target: google_apis, profile: pixel_6, disable-animations: true, working-directory: android, emulator-options: '-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-front emulated -camera-back none', script: ./probar.sh }
+      - name: Guardar resultados de prueba
+        if: always() && github.ref_name == 'app-android'
+        run: |
+          echo "${{ github.sha }} ${{ job.status }}" > resultados/estado.txt
+          cd resultados && git init -q -b pruebas-ci && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Resultados ${{ github.sha }}"
+          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} pruebas-ci
+      - name: Publicar APK
+        if: github.ref_name == 'main'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release create "app-$GITHUB_RUN_NUMBER" Control-con-manos.apk --title "Control con manos 2.0 ($GITHUB_RUN_NUMBER)" --notes "Descargá **Control-con-manos.apk** en el celu y abrilo para instalar."
