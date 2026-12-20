@@ -12,4 +12,7 @@ echo "VENTANAS $(adb shell dumpsys window windows | grep -c "Window #.*controlma
 adb shell uiautomator dump /sdcard/v.xml; echo "TEXTO $(adb shell cat /sdcard/v.xml | grep -o "text=\"[^\"]*\"" | tr "\n" " " | cut -c1-600)" | tee -a r.txt
 echo "MODO $(adb shell dumpsys package $P | grep primaryCpuAbi)" | tee -a r.txt
 echo "VIVA $(adb shell pidof $P)" | tee -a r.txt
+adb logcat -d | grep -E "controlmanos|ControlManos|FATAL|AndroidRuntime|DEBUG  |lowmemory|lmkd|am_kill|am_proc_died|has died" | grep -v "MediaPipeException\|	at " | cut -c1-230 | tail -70 | sed 's/^/FIN /'
+adb logcat -d -b crash | cut -c1-230 | head -50 | sed 's/^/CRASH /'
+adb exec-out screencap -p | head -c 10 >/dev/null
 exit 0
