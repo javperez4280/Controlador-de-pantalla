@@ -9,6 +9,7 @@ import android.util.Log;
 public class PruebaReceiver extends BroadcastReceiver {
     @Override public void onReceive(Context ctx, Intent i) {
         ControlService c = ControlService.actual; CamaraService k = CamaraService.actual;
+        ControlService.variante = i.getIntExtra("v", 0);
         String que = i.getStringExtra("que");
         float x = i.getFloatExtra("x", 0), y = i.getFloatExtra("y", 0), y2 = i.getFloatExtra("y2", y);
         Log.i("ControlManos", "prueba " + que + " control=" + (c != null) + " camara=" + (k != null));
