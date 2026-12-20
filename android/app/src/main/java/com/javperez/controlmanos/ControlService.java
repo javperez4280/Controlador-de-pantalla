@@ -102,6 +102,14 @@ public class ControlService extends AccessibilityService {
         bola = null; puntero = null;
     }
 
+    @Override public void onConfigurationChanged(android.content.res.Configuration n) {   // al girar, que no quede afuera
+        super.onConfigurationChanged(n);
+        if (bola == null) return;
+        Point t = tamano();
+        lBola.x = Math.max(0, Math.min(t.x - tamBola, lBola.x)); lBola.y = Math.max(0, Math.min(t.y - tamBola, lBola.y));
+        ventanas.updateViewLayout(bola, lBola);
+    }
+
     private class Arrastre implements android.view.View.OnTouchListener {
         float x0, y0; int bx, by; boolean movio, largo;
         final Runnable abrir = () -> { largo = true; vibrar(30);

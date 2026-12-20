@@ -27,8 +27,10 @@ p --es que gesto --es g NOTIFICACIONES; foco "despues de notificaciones"
 p --es que gesto --es g INICIO
 p --es que pausa; foto 9-pausa; adb shell dumpsys media.camera | grep -iE "Camera ID|Client Package|active" | head >> $O/pasos.txt
 p --es que pausa; sleep 4
-adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1
-adb shell am start -W -a android.settings.SETTINGS; sleep 4; p --es que foto; foto 10-horizontal
+adb shell wm user-rotation lock 1 || adb shell cmd window user-rotation lock 1; adb shell cmd window set-ignore-orientation-request true
+adb shell am start -W -a android.settings.SETTINGS -f 0x10008000; sleep 6; foto 10-horizontal
+p --es que arrastre --ef x 900.0 --ef y 900.0 --ef y2 300.0; foto 11-horizontal-arrastre
+p --es que foto; sleep 6; foto 12-horizontal-mano
 adb logcat -d -s ControlManos:* AndroidRuntime:E > $O/log.txt
 adb shell dumpsys activity services $PK | grep -E "ServiceRecord|isForeground|foregroundServiceType" >> $O/pasos.txt
 exit 0
