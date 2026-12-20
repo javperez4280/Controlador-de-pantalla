@@ -121,6 +121,7 @@ public class MotorJuego {
 
     private void mano(Mano o, float[] q, float[] m, float x, float y, float dt, long ms) {
         if (q == null) { o.dx = o.dy = 0; if (o.visto && ms - o.t > 250) o.soltar(); return; }
+        if (o.visto && ms - o.t > 400) o.soltar();
         float t = MotorGestos.palma(q), t3 = MotorGestos.palma(m);
         if (!o.visto) { o.visto = true; o.x = x; o.y = y; o.vx = o.vy = 0; o.tam = t; o.dx = o.dy = 0; }
         else {

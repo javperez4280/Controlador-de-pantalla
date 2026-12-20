@@ -77,9 +77,9 @@ final class ModoJuego implements MotorJuego.Salida {
             String p = raiz != null && raiz.getPackageName() != null ? raiz.getPackageName().toString() : s.ultimaApp;
             if ("android".equals(p) || "com.android.systemui".equals(p)) { p = s.ultimaApp; raiz = null; }   // era un aviso de Android
             boolean prueba = (s.getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0;
-            if (p == null || p.equals(s.getPackageName()) && !prueba || p.equals(inicio()) || p.equals("com.android.systemui")) {
+            if (p == null || p.equals(s.getPackageName()) && !prueba || esInicio(p) || p.equals("com.android.systemui")) {
                 Toast.makeText(s, "Abrí primero el juego y después activá el modo juego", Toast.LENGTH_LONG).show();
-                salir(); return;
+                Log.i("ControlManos", "no hay juego: " + p); salir(); return;
             }
             titulo = null;
             List<Perfil.Control> con = new ArrayList<>(); Point t = s.tamano();
@@ -98,9 +98,9 @@ final class ModoJuego implements MotorJuego.Salida {
         try { return s.getPackageManager().getApplicationLabel(s.getPackageManager().getApplicationInfo(p, 0)).toString(); }
         catch (Exception e) { return "Juego"; }
     }
-    private String inicio() {
-        var r = s.getPackageManager().resolveActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0);
-        return r == null ? "" : r.activityInfo.packageName;
+    private boolean esInicio(String p) {
+        for (var r : s.getPackageManager().queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)) if (r.activityInfo.packageName.equals(p)) return true;
+        return false;
     }
     /** Botones que el propio juego informa con nombre (pasa en los juegos web). */
     private void nodos(AccessibilityNodeInfo n, List<Perfil.Control> sal, Point t, int[] cuenta, int hondo) {
