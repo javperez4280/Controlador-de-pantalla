@@ -70,7 +70,7 @@ public class CamaraService extends LifecycleService implements MotorGestos.Salid
         ajustes = getSharedPreferences("ajustes", MODE_PRIVATE);
         ajustes.registerOnSharedPreferenceChangeListener(cambio); leerAjustes();
         display = ((DisplayManager) getSystemService(DISPLAY_SERVICE)).getDisplay(Display.DEFAULT_DISPLAY);
-        if (ControlService.actual != null) ControlService.actual.mostrar();
+        if (ControlService.actual != null) { ControlService.actual.mostrar(); leerAjustes(); }
         trabajo.execute(() -> {
             try { detector = crear(Delegate.GPU); }
             catch (Throwable e) {
@@ -84,10 +84,24 @@ public class CamaraService extends LifecycleService implements MotorGestos.Salid
     }
     @Override public int onStartCommand(Intent i, int f, int id) { super.onStartCommand(i, f, id); return START_NOT_STICKY; }
 
+    /** Dos manos para jugar, una para el puntero. */
+    void manos(int n) {
+        if (n == manos || cerrado) return;
+        manos = n;
+        trabajo.execute(() -> {
+            if (detector == null || n != manos) return;
+            HandLandmarker viejo = detector;
+            try { detector = crear(delegado); viejo.close(); Log.i(TAG, "detector con " + n + " manos"); }
+            catch (Throwable e) { Log.e(TAG, "cambiar manos", e); detector = viejo; }
+        });
+    }
+    private volatile int manos = 1;
+    private Delegate delegado = Delegate.CPU;
     private HandLandmarker crear(Delegate d) {
+        delegado = d;
         return HandLandmarker.createFromOptions(this, HandLandmarker.HandLandmarkerOptions.builder()
                 .setBaseOptions(BaseOptions.builder().setModelAssetPath("hand_landmarker.task").setDelegate(d).build())
-                .setRunningMode(RunningMode.VIDEO).setNumHands(1)
+                .setRunningMode(RunningMode.VIDEO).setNumHands(manos)
                 .setMinHandDetectionConfidence(.45f).setMinTrackingConfidence(.4f).setMinHandPresenceConfidence(.45f).build());
     }
     private void leerAjustes() {
@@ -95,7 +109,10 @@ public class CamaraService extends LifecycleService implements MotorGestos.Salid
         motor.cx = ajustes.getFloat("cx", .5f); motor.cy = ajustes.getFloat("cy", .55f);
         motor.gx = ajustes.getFloat("gx", 1.5f); motor.gy = ajustes.getFloat("gy", 1.5f);
         motor.calVertical = ajustes.getBoolean("calVertical", true);
+        ControlService cs = ControlService.actual;
+        if (cs != null) cs.juego.motor.sensibilidad = .4f + ajustes.getInt("mirar", 50) / 100f * 1.2f;
         motor.facilidad = .234f + ajustes.getInt("facilidad", 45) / 100f * .28f;
+        if (cs != null) cs.juego.motor.facilidad = motor.facilidad;
     }
     private void falla(String t, Throwable e) {
         Log.e(TAG, t, e);
@@ -141,19 +158,19 @@ public class CamaraService extends LifecycleService implements MotorGestos.Salid
     boolean detectar(Bitmap b) {
         if (detector == null) return false;
         long t = Math.max(ultimo + 1, SystemClock.uptimeMillis()); ultimo = t;
-        float[] p = null, m = null;
+        final float[][] p = new float[2][], m = new float[2][]; int vistas = 0;
         try {
             HandLandmarkerResult r = detector.detectForVideo(new BitmapImageBuilder(b).build(), t);
-            if (!r.landmarks().isEmpty()) {
-                List<NormalizedLandmark> l = r.landmarks().get(0);
-                p = new float[42];
-                for (int i = 0; i < 21; i++) { p[2 * i] = l.get(i).x(); p[2 * i + 1] = l.get(i).y(); }
-                List<Landmark> d = r.worldLandmarks().get(0);
-                m = new float[63];
-                for (int i = 0; i < 21; i++) { m[3 * i] = d.get(i).x(); m[3 * i + 1] = d.get(i).y(); m[3 * i + 2] = d.get(i).z(); }
+            for (int h = 0; h < Math.min(2, r.landmarks().size()); h++, vistas++) {
+                List<NormalizedLandmark> l = r.landmarks().get(h);
+                p[h] = new float[42];
+                for (int i = 0; i < 21; i++) { p[h][2 * i] = l.get(i).x(); p[h][2 * i + 1] = l.get(i).y(); }
+                List<Landmark> d = r.worldLandmarks().get(h);
+                m[h] = new float[63];
+                for (int i = 0; i < 21; i++) { m[h][3 * i] = d.get(i).x(); m[h][3 * i + 1] = d.get(i).y(); m[h][3 * i + 2] = d.get(i).z(); }
             }
         } catch (RuntimeException e) { Log.e(TAG, "detector", e); }
-        final float[] q = p, w = m;
+        final int n = vistas;
         final float aspecto = (float) b.getWidth() / b.getHeight();
         Bitmap mini = Bitmap.createScaledBitmap(b, Math.round(180 * Math.max(1, aspecto)), Math.round(180 * Math.max(1, 1 / aspecto)), true);
         principal.post(() -> {
@@ -164,9 +181,20 @@ public class CamaraService extends LifecycleService implements MotorGestos.Salid
             Point s = c.tamano();
             motor.pantalla(s.x, s.y);
             c.imagen(mini);
-            motor.cuadro(q, w, aspecto, t);
+            entrar(c, p, m, n, aspecto, t);
         });
-        return q != null;
+        return n > 0;
+    }
+    /** Le pasa las manos a quien corresponda: el juego o el puntero. */
+    void entrar(ControlService c, float[][] p, float[][] m, int n, float aspecto, long t) {
+        int e = c.juego.estado();
+        if (e == ModoJuego.JUGANDO || e == ModoJuego.PAUSADO) {
+            c.estado(n > 0 ? Vistas.MANO : Vistas.BUSCANDO);
+            c.juego.motor.cuadro(p, m, n, aspecto, t);
+        }
+        if (c.juego.estado() == ModoJuego.JUGANDO || e == ModoJuego.JUGANDO) return;
+        int i = n == 2 && p[1][18] > p[0][18] ? 1 : 0;       // con dos manos, el puntero sigue a la derecha
+        motor.cuadro(n == 0 ? null : p[i], n == 0 ? null : m[i], aspecto, t);
     }
     void enTrabajo(Runnable r) { trabajo.execute(r); }
 
@@ -190,6 +218,7 @@ public class CamaraService extends LifecycleService implements MotorGestos.Salid
         ControlService c = ControlService.actual;
         if (v) {
             motor.finCalibrar(false); motor.reiniciar();
+            if (c != null) c.juego.soltarTodo();
             if (camara != null) camara.unbindAll();
             if (c != null) { c.sinPuntero(); c.estado(Vistas.PAUSA); }
         } else {

@@ -19,6 +19,14 @@ public class PruebaReceiver extends BroadcastReceiver {
             for (int n = 1; n <= 20; n++) { float yy = y + (y2 - y) * n / 20; h.postDelayed(() -> c.puntero(x, yy, true, false), 60 + n * 35L); }
             h.postDelayed(() -> c.soltar(false), 900);
         } else if ("gesto".equals(que)) c.gesto(MotorGestos.Gesto.valueOf(i.getStringExtra("g")), 300);
+        else if ("menu".equals(que)) c.juego.menu();
+        else if ("analizar".equals(que)) c.juego.empezar(true);
+        else if ("juego".equals(que)) c.juego.empezar(false);
+        else if ("editor".equals(que)) c.juego.editor(null);
+        else if ("controles".equals(que)) c.juego.controles();
+        else if ("jugar".equals(que)) c.juego.jugar();
+        else if ("salir".equals(que)) c.juego.salir();
+        else if ("manos".equals(que)) ManosFalsas.mostrar(i.getStringExtra("i"), i.getStringExtra("d"), i.getIntExtra("ms", 1000));
         else if ("pausa".equals(que)) k.pausar(!k.pausado());
         else if ("foto".equals(que)) k.enTrabajo(() -> {
             try { Bitmap b = BitmapFactory.decodeStream(ctx.getAssets().open("mano.jpg")).copy(Bitmap.Config.ARGB_8888, false);

@@ -31,6 +31,8 @@ public class ControlService extends AccessibilityService {
     private Vistas.Puntero puntero;
     private WindowManager.LayoutParams lBola, lPuntero;
     private int tamBola, tamPuntero;
+    ModoJuego juego;
+    String ultimaApp;                // la app que está adelante
 
     // Toque en curso
     private GestureDescription.StrokeDescription trazo;
@@ -46,6 +48,7 @@ public class ControlService extends AccessibilityService {
         float dp = getResources().getDisplayMetrics().density;
         tamBola = Math.round(76 * dp); tamPuntero = Math.round(40 * dp);
         registerReceiver(pantalla, new IntentFilter(Intent.ACTION_SCREEN_OFF));
+        juego = new ModoJuego(this, ventanas);
         actual = this;
         if (CamaraService.actual != null) mostrar();
     }
@@ -58,7 +61,14 @@ public class ControlService extends AccessibilityService {
         unregisterReceiver(pantalla);
         if (CamaraService.actual != null) CamaraService.actual.stopSelf();
     }
-    @Override public void onAccessibilityEvent(AccessibilityEvent e) {}
+    @Override public void onAccessibilityEvent(AccessibilityEvent e) {
+        if (e.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || e.getPackageName() == null) return;
+        String p = e.getPackageName().toString();
+        if (p.equals(getPackageName()) && !String.valueOf(e.getClassName()).endsWith("Activity") && !String.valueOf(e.getClassName()).endsWith("JuegoPrueba")) return;     // nuestros paneles
+        if (p.equals("com.android.systemui") || p.startsWith("com.google.android.gms") || p.equals("com.google.android.play.games") || p.contains("inputmethod")) return;
+        ultimaApp = p;
+        if (juego != null) juego.otraApp(p);
+    }
     @Override public void onInterrupt() {}
 
     Point tamano() {
@@ -67,7 +77,7 @@ public class ControlService extends AccessibilityService {
         return p;
     }
 
-    private WindowManager.LayoutParams capa(int tam, boolean tocable) {
+    WindowManager.LayoutParams capa(int tam, boolean tocable) {
         WindowManager.LayoutParams l = new WindowManager.LayoutParams(tam, tam,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
@@ -84,7 +94,7 @@ public class ControlService extends AccessibilityService {
 
     void mostrar() {
         if (bola != null) return;
-        Point t = tamano();
+        Point t = tamano(); acostado = t.x > t.y;
         bola = new Vistas.Bola(this);
         lBola = capa(tamBola, true);
         lBola.x = t.x - tamBola - tamBola / 8; lBola.y = t.y / 4;
@@ -118,7 +128,28 @@ public class ControlService extends AccessibilityService {
         if (!t.contentEquals(cartel.getText())) cartel.setText(t);
         if (paso == 0) { vibrar(40); hilo.postDelayed(sacarCartel, 1800); }
     }
+    void verBola(boolean v) { if (bola != null) bola.setVisibility(v ? android.view.View.VISIBLE : android.view.View.GONE); if (!v) sinPuntero(); }
+    /** El puntero siempre por encima de los paneles. */
+    void alFrente() {
+        if (bola == null) return;
+        ventanas.removeViewImmediate(puntero); ventanas.addView(puntero, lPuntero);
+    }
+    /** Que la pelotita no tape un botón del juego. */
+    void correrBola(Perfil p, Point t) {
+        if (bola == null) return;
+        float k = Math.min(t.x, t.y), mejor = libre(p, t, k, lBola.x, lBola.y); int bx = lBola.x, by = lBola.y;
+        if (mejor < 0) for (int i = 0; i <= 10; i++) for (int j = 0; j <= 10; j++) {
+            int x = (t.x - tamBola) * i / 10, y = (t.y - tamBola) * j / 10;
+            float d = Math.min(libre(p, t, k, x, y), k * .12f) - y * .05f;
+            if (d > mejor) { mejor = d; bx = x; by = y; }
+        }
+        lBola.x = bx; lBola.y = by; ventanas.updateViewLayout(bola, lBola);
+    }
+    private float libre(Perfil p, Point t, float k, int x, int y) {
+        float d = 1e9f; for (Perfil.Control c : p.controles) d = Math.min(d, (float) Math.hypot(c.x * t.x - x - tamBola / 2f, c.y * t.y - y - tamBola / 2f) - c.r * k - tamBola / 2f); return d;
+    }
     void ocultar() {
+        if (juego != null && juego.estado() != ModoJuego.NADA) juego.salir();
         soltar(true); hilo.removeCallbacks(sacarCartel); sacarCartel.run();
         if (bola == null) return;
         ventanas.removeView(bola); ventanas.removeView(puntero);
@@ -128,15 +159,17 @@ public class ControlService extends AccessibilityService {
     @Override public void onConfigurationChanged(android.content.res.Configuration n) {   // al girar, que no quede afuera
         super.onConfigurationChanged(n);
         if (bola == null) return;
+        boolean h = n.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        if (h != acostado) { acostado = h; juego.giro(); }
         Point t = tamano();
         lBola.x = Math.max(0, Math.min(t.x - tamBola, lBola.x)); lBola.y = Math.max(0, Math.min(t.y - tamBola, lBola.y));
         ventanas.updateViewLayout(bola, lBola);
     }
 
+    private boolean acostado;
     private class Arrastre implements android.view.View.OnTouchListener {
         float x0, y0; int bx, by; boolean movio, largo;
-        final Runnable abrir = () -> { largo = true; vibrar(30);
-            startActivity(new Intent(ControlService.this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); };
+        final Runnable abrir = () -> { largo = true; vibrar(30); juego.menu(); };
         @Override public boolean onTouch(android.view.View v, MotionEvent e) {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:

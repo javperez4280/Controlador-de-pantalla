@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app">Control con manos</string>
-    <string name="accesibilidad">Muestra la pelotita y el puntero sobre las otras apps, y hace los toques cuando juntás los dedos. No lee lo que hay en la pantalla.</string>
+    <string name="accesibilidad">Muestra la pelotita y el puntero sobre las otras apps, y hace los toques cuando juntás los dedos. Solo si activás el modo juego, mira la pantalla de ese juego para encontrar los botones. No envía nada.</string>
     <style name="Tema" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/fondo</item>
         <item name="android:statusBarColor">@color/fondo</item>
