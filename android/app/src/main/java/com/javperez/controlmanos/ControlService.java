@@ -64,7 +64,7 @@ public class ControlService extends AccessibilityService {
     @Override public void onAccessibilityEvent(AccessibilityEvent e) {
         if (e.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || e.getPackageName() == null) return;
         String p = e.getPackageName().toString();
-        if (p.equals(getPackageName()) && !String.valueOf(e.getClassName()).endsWith("MainActivity")) return;     // nuestros paneles
+        if (p.equals(getPackageName()) && !String.valueOf(e.getClassName()).endsWith("Activity") && !String.valueOf(e.getClassName()).endsWith("JuegoPrueba")) return;     // nuestros paneles
         if (p.equals("com.android.systemui") || p.startsWith("com.google.android.gms") || p.equals("com.google.android.play.games") || p.contains("inputmethod")) return;
         ultimaApp = p;
         if (juego != null) juego.otraApp(p);
@@ -129,10 +129,9 @@ public class ControlService extends AccessibilityService {
         if (paso == 0) { vibrar(40); hilo.postDelayed(sacarCartel, 1800); }
     }
     void verBola(boolean v) { if (bola != null) bola.setVisibility(v ? android.view.View.VISIBLE : android.view.View.GONE); if (!v) sinPuntero(); }
-    /** La pelotita y el puntero siempre por encima de los paneles. */
+    /** El puntero siempre por encima de los paneles. */
     void alFrente() {
         if (bola == null) return;
-        ventanas.removeViewImmediate(bola); ventanas.addView(bola, lBola);
         ventanas.removeViewImmediate(puntero); ventanas.addView(puntero, lPuntero);
     }
     /** Que la pelotita no tape un botón del juego. */

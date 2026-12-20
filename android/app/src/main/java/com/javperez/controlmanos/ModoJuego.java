@@ -71,9 +71,11 @@ final class ModoJuego implements MotorJuego.Salida {
     private String titulo;
     void empezar(boolean deNuevo) {
         cerrar(); soltarTodo(); sacarAyudas();
+        if (CamaraService.actual != null) CamaraService.actual.motor.finCalibrar(false);
         hilo.postDelayed(() -> {
             AccessibilityNodeInfo raiz = s.getRootInActiveWindow();
             String p = raiz != null && raiz.getPackageName() != null ? raiz.getPackageName().toString() : s.ultimaApp;
+            if ("android".equals(p) || "com.android.systemui".equals(p)) { p = s.ultimaApp; raiz = null; }   // era un aviso de Android
             boolean prueba = (s.getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0;
             if (p == null || p.equals(s.getPackageName()) && !prueba || p.equals(inicio()) || p.equals("com.android.systemui")) {
                 Toast.makeText(s, "Abrí primero el juego y después activá el modo juego", Toast.LENGTH_LONG).show();
@@ -183,7 +185,7 @@ final class ModoJuego implements MotorJuego.Salida {
         if (perfil == null) return;
         LinearLayout c = caja("Controles de " + perfil.nombre);
         LinearLayout f = fila(c);
-        medio(f, "Jugar", v -> jugar()).setTextColor(Vistas.AMARILLO); medio(f, "Cambiar", v -> editor(null));
+        medio(f, "Jugar", v -> jugar()).setTextColor(Vistas.AMARILLO); medio(f, "Cambiar", v -> editor(null)); medio(f, "Salir", v -> salir());
         if (perfil.tipo == Perfil.DESLIZAR) control(c, null, "Deslizar", "Mové la mano rápido hacia arriba, abajo o los costados, y volvé al centro");
         else {
             control(c, perfil.de(Perfil.PALANCA), "Caminar", "Mano izquierda: llevala hacia donde querés ir");
@@ -319,7 +321,7 @@ final class ModoJuego implements MotorJuego.Salida {
     }
 
     /** Un dedo imaginario: Android recibe todos juntos, por tramos cortos, mientras estén apoyados. */
-    private static class Dedo { boolean quiere, pulso, levantar; float x, y, px, py, bx, by; int quieto; GestureDescription.StrokeDescription trazo; }
+    private static class Dedo { boolean quiere, pulso, levantar; float x, y, px, py, bx, by; long quieto; GestureDescription.StrokeDescription trazo; }
     private Dedo[] dedos = new Dedo[0];
     private boolean enviando;
     private Path barrido;
@@ -327,17 +329,18 @@ final class ModoJuego implements MotorJuego.Salida {
     @Override public void jugar(float px, float py, float mx, float my, boolean[] b) {
         if (estado != JUGANDO || panel != null) return;
         Point t = s.tamano(); float k = Math.min(t.x, t.y);
+        long ya = android.os.SystemClock.uptimeMillis();
         Dedo d = dedos[0]; Perfil.Control c = perfil.de(Perfil.PALANCA);
         if (c != null && perfil.tipo != Perfil.DESLIZAR) {
             d.bx = c.x * t.x; d.by = c.y * t.y;
-            if (px != 0 || py != 0) { d.quiere = true; d.quieto = 0; } else if (++d.quieto > 2) d.quiere = false;
+            if (px != 0 || py != 0) { d.quiere = true; d.quieto = ya; } else if (ya - d.quieto > 120) d.quiere = false;
             d.x = d.bx + px * c.r * k; d.y = d.by + py * c.r * k;
         }
         d = dedos[1]; c = perfil.de(Perfil.MIRAR);
         if (c != null && perfil.tipo == Perfil.TRES_D) {
             d.bx = c.x * t.x; d.by = c.y * t.y;
             if (!d.quiere) { d.x = d.bx; d.y = d.by; }
-            if (mx != 0 || my != 0) { d.quiere = true; d.quieto = 0; d.x += mx * k; d.y += my * k; } else if (++d.quieto > 8) d.quiere = false;
+            if (mx != 0 || my != 0) { d.quiere = true; d.quieto = ya; d.x += mx * k; d.y += my * k; } else if (ya - d.quieto > 350) d.quiere = false;
             if (Math.hypot(d.px - d.bx, d.py - d.by) > c.r * k && d.trazo != null) { d.levantar = true; d.x = d.bx + (d.x - d.px); d.y = d.by + (d.y - d.py); }
         }
         int i = 2;
@@ -364,9 +367,11 @@ final class ModoJuego implements MotorJuego.Salida {
                 d.trazo = d.trazo.continueStroke(paso(d, .6f), 0, 24, sigue); g.addStroke(d.trazo); n++;
             }
         }
+        // Android solo acepta dedos nuevos junto a los apoyados si empiezan un instante después
+        int desde = n > 0 ? 8 : 0;
         for (Dedo d : dedos) if (d.trazo == null && (d.quiere || d.pulso) && n < max) {
             d.pulso = false; d.px = d.bx; d.py = d.by; d.levantar = false;
-            d.trazo = new GestureDescription.StrokeDescription(paso(d, 0), 0, 24, true); g.addStroke(d.trazo); n++;
+            d.trazo = new GestureDescription.StrokeDescription(paso(d, 0), desde, 24 - desde, true); g.addStroke(d.trazo); n++;
         }
         if (n == 0) {
             if (barrido == null) return;
