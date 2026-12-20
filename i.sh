@@ -1,5 +1,6 @@
 P=com.javperez.controlmanos
-echo "INSTALA $(adb install u.apk 2>&1 | tr '\n' ' ')" | tee r.txt
+echo "ABIS $(adb shell getprop ro.product.cpu.abilist)" | tee r.txt
+echo "INSTALA $(adb install --abi $1 u.apk 2>&1 | tr '\n' ' ')" | tee -a r.txt
 adb shell pm grant $P android.permission.CAMERA; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 adb shell settings put secure enabled_accessibility_services $P/$P.ControlService; adb shell settings put secure accessibility_enabled 1
 adb shell am start -W -n $P/.MainActivity; sleep 8
@@ -7,5 +8,6 @@ adb shell uiautomator dump /sdcard/u.xml; sleep 5
 XY=$(adb shell cat /sdcard/u.xml | grep -o 'text="Prender la pelotita"[^>]*' | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | tr '][,' '   ' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}')
 echo "BOTON $XY" | tee -a r.txt; adb shell input tap $XY; sleep 35
 adb logcat -d -s ControlManos:* AndroidRuntime:E | cut -c1-200 | head -30 | sed 's/^/LOG /' | tee -a r.txt
+echo "MODO $(adb shell dumpsys package $P | grep primaryCpuAbi)" | tee -a r.txt
 echo "VIVA $(adb shell pidof $P)" | tee -a r.txt
 exit 0

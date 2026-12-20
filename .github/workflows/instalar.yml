@@ -20,7 +20,7 @@ jobs:
             case "$L" in *armeabi-v7a*) [ -z "$E" ] && E=$v;; esac
           done
           echo "ELEGIDA $E"; test -n "$E"
-          sed -i "s/tasks-vision:[0-9.]*/tasks-vision:$E/; s/ndk { abiFilters 'arm64-v8a' }/ndk { abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64' }/; s/versionCode(.*/versionCode 20/; s/versionName '2.0'/versionName '2.1'/" app/build.gradle; cat app/build.gradle
+          sed -i "s/tasks-vision:[0-9.]*/tasks-vision:$E/; s/ndk { abiFilters 'arm64-v8a' }/ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }/; s/versionCode(.*/versionCode 20/; s/versionName '2.0'/versionName '2.1'/" app/build.gradle; cat app/build.gradle
           mkdir -p app/src/main/assets
           curl -fsSL -o app/src/main/assets/hand_landmarker.task https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
       - run: gradle --no-daemon assembleRelease && cp app/build/outputs/apk/release/app-release.apk ../u.apk && unzip -l ../u.apk | grep -E '\.so' && ls -l ../u.apk
@@ -30,12 +30,12 @@ jobs:
     needs: compilar
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    strategy: { fail-fast: false, matrix: { api: [31, 33] } }
+    strategy: { fail-fast: false, matrix: { abi: [arm64-v8a, armeabi-v7a] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: u }
       - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
-        with: { api-level: '${{ matrix.api }}', arch: x86_64, target: google_apis, profile: pixel_6, emulator-options: '-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-front emulated', script: bash ./i.sh }
+        with: { api-level: 31, arch: x86_64, target: google_apis, profile: pixel_6, emulator-options: '-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-front emulated', script: 'bash ./i.sh ${{ matrix.abi }}' }
       - run: grep -q 'INSTALA.*Success' r.txt && grep -q '^LOG.*detector listo' r.txt && grep -q '^LOG.*camara lista' r.txt
