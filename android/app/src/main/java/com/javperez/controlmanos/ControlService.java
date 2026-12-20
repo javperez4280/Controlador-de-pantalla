@@ -36,7 +36,6 @@ public class ControlService extends AccessibilityService {
     private GestureDescription.StrokeDescription trazo;
     private float px, py, dx, dy;   // último punto enviado y punto deseado
     private boolean apretado, enviando;
-    static int variante = 0;
 
     private final BroadcastReceiver pantalla = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) { if (CamaraService.actual != null) CamaraService.actual.pausar(true); }
@@ -148,8 +147,7 @@ public class ControlService extends AccessibilityService {
     }
     private void empezar() {
         px = dx; py = dy;
-        Path p = new Path(); p.moveTo(px, py);
-        if (variante == 1) { px += 1; p.lineTo(px, py); }
+        Path p = tramo();
         trazo = new GestureDescription.StrokeDescription(p, 0, 20, true);
         enviar();
     }
@@ -157,21 +155,25 @@ public class ControlService extends AccessibilityService {
 
     // Android hace los toques por tramos: cada tramo sigue al puntero hasta que se abren los dedos
     private void seguir() {
-        Path p = new Path(); p.moveTo(px, py);
-        if (Math.hypot(dx - px, dy - py) >= 1) { p.lineTo(dx, dy); px = dx; py = dy; }
-        else if (variante == 1) { px += 1; p.lineTo(px, py); dx = px; }
-        trazo = trazo.continueStroke(p, 0, 30, apretado);
+        trazo = trazo.continueStroke(tramo(), 0, 30, apretado);
         enviar();
+    }
+    // Android cancela los tramos sin largo: con el puntero quieto va y viene un pixel
+    private Path tramo() {
+        Path p = new Path(); p.moveTo(px, py);
+        if (Math.hypot(dx - px, dy - py) < 1) px += px > dx ? -1 : 1; else { px = dx; py = dy; }
+        p.lineTo(px, py);
+        return p;
     }
     private void enviar() {
         final boolean sigue = trazo.willContinue();
         enviando = dispatchGesture(new GestureDescription.Builder().addStroke(trazo).build(), new GestureResultCallback() {
-            @Override public void onCompleted(GestureDescription g) { android.util.Log.i("ControlManos", "completo sigue=" + sigue + " apretado=" + apretado);
+            @Override public void onCompleted(GestureDescription g) {
                 if (sigue) { seguir(); return; }
                 enviando = false;
                 if (apretado) empezar();       // otro toque mientras terminaba el anterior
             }
-            @Override public void onCancelled(GestureDescription g) { android.util.Log.i("ControlManos", "cancelado sigue=" + sigue); enviando = false; apretado = false; } // tocaste con el dedo
+            @Override public void onCancelled(GestureDescription g) { enviando = false; apretado = false; } // tocaste con el dedo
         }, hilo);
         if (!enviando) apretado = false;
     }
