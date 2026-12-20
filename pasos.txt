@@ -1,0 +1,21 @@
+x86_64,arm64-v8a
+boton: 540 502
+== ajustes del sistema:   mCurrentFocus=Window{1e3c879 u0 com.android.settings/com.android.settings.homepage.SettingsHomepageActivity}
+== despues del toque:   mCurrentFocus=Window{40bade0 u0 com.android.settings/com.android.settings.SubSettings}
+== despues de atras:   mCurrentFocus=Window{1e3c879 u0 com.android.settings/com.android.settings.homepage.SettingsHomepageActivity}
+== despues de inicio:   mCurrentFocus=Window{47f4180 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+== despues de recientes:   mCurrentFocus=Window{47f4180 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+== despues de notificaciones:   mCurrentFocus=Window{a36f2bf u0 NotificationShade}
+Active Camera Clients:
+        [983040 (activeArraySize) 983041 (sensitivityRange) 983042 (colorFilterArrangement) 983043 (exposureTimeRange) ]
+        [983048 (timestampSource) 983049 (lensShadingApplied) 983050 (preCorrectionActiveArraySize) 1048578 (availableModes) ]
+        [1703938 (activePhysicalId) 1769473 (availableModes) -2080374784 (DefaultPhysicalCamId) -2080374781 (hdrplus.PayloadFrames) ]
+        [1245187 (mode) 1441792 (lock) 1703938 (activePhysicalId) -2080374783 (3a.hybrid_ae_enable) ]
+      android.sensor.info.activeArraySize (f0000): int32[4]
+      android.sensor.info.activeArraySizeMaximumResolution (f000b): int32[4]
+      android.sensor.info.preCorrectionActiveArraySize (f000a): int32[4]
+      android.sensor.info.preCorrectionActiveArraySizeMaximumResolution (f000d): int32[4]
+        [1703938 (activePhysicalId) 655362 (availableNoiseReductionModes) 786438 (maxNumOutputStreams) 786440 (maxNumInputStreams) ]
+  * ServiceRecord{427bebf u0 com.javperez.controlmanos/.CamaraService}
+    isForeground=true foregroundId=1 types=00000040 foregroundNoti=Notification(channel=uso shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x62 color=0x00000000 vis=PRIVATE)
+  * ServiceRecord{8114420 u0 com.javperez.controlmanos/.ControlService}

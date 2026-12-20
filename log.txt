@@ -1,0 +1,34 @@
+--------- beginning of main
+12-20 02:37:45.438  3268  4767 W ControlManos: sin GPU, sigo con CPU
+12-20 02:37:45.438  3268  4767 W ControlManos: com.google.mediapipe.framework.MediaPipeException: internal: CalculatorGraph::Run() failed: 
+12-20 02:37:45.438  3268  4767 W ControlManos: Calculator::Open() for node "mediapipe_tasks_vision_hand_landmarker_handlandmarkergraph__mediapipe_tasks_vision_hand_detector_handdetectorgraph__mediapipe_tasks_core_inferencesubgraph__inferencecalculator__mediapipe_tasks_vision_hand_landmarker_handlandmarkergraph__mediapipe_tasks_vision_hand_detector_handdetectorgraph__mediapipe_tasks_core_inferencesubgraph__InferenceCalculator" failed: [GL_INVALID_ENUM]: An unacceptable value is specified for an enumerated argument.
+12-20 02:37:45.438  3268  4767 W ControlManos: 	at com.google.mediapipe.framework.Graph.nativeWaitUntilGraphIdle(Native Method)
+12-20 02:37:45.438  3268  4767 W ControlManos: 	at com.google.mediapipe.framework.Graph.waitUntilGraphIdle(Graph.java:471)
+12-20 02:37:45.438  3268  4767 W ControlManos: 	at com.google.mediapipe.tasks.core.TaskRunner.create(TaskRunner.java:75)
+12-20 02:37:45.438  3268  4767 W ControlManos: 	at com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker.createFromOptions(HandLandmarker.java:189)
+12-20 02:37:45.438  3268  4767 W ControlManos: 	at com.javperez.controlmanos.CamaraService.crear(CamaraService.java:87)
+12-20 02:37:45.438  3268  4767 W ControlManos: 	at com.javperez.controlmanos.CamaraService.lambda$onCreate$2(CamaraService.java:74)
+12-20 02:37:45.438  3268  4767 W ControlManos: 	at com.javperez.controlmanos.CamaraService.$r8$lambda$OokEK3xSWwx32YDnCShzN6j38BY(Unknown Source:0)
+12-20 02:37:45.438  3268  4767 W ControlManos: 	at com.javperez.controlmanos.CamaraService$$ExternalSyntheticLambda4.run(D8$$SyntheticClass:0)
+12-20 02:37:45.438  3268  4767 W ControlManos: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-20 02:37:45.438  3268  4767 W ControlManos: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-20 02:37:45.438  3268  4767 W ControlManos: 	at java.lang.Thread.run(Thread.java:1012)
+12-20 02:37:45.796  3268  4767 I ControlManos: detector listo
+12-20 02:37:51.581  3268  3268 I ControlManos: camara lista
+12-20 02:38:16.204  3268  3268 I ControlManos: prueba foto control=true camara=true
+12-20 02:38:19.553  3268  3268 I ControlManos: prueba arrastre control=true camara=true
+12-20 02:38:22.892  3268  3268 I ControlManos: prueba toque control=true camara=true
+12-20 02:38:26.300  3268  3268 I ControlManos: prueba arrastre control=true camara=true
+12-20 02:38:28.783  3268  4767 I ControlManos: foto mano=true ms=2188
+12-20 02:38:29.684  3268  3268 I ControlManos: prueba gesto control=true camara=true
+12-20 02:38:32.832  3268  3268 I ControlManos: prueba gesto control=true camara=true
+12-20 02:38:36.313  3268  3268 I ControlManos: prueba gesto control=true camara=true
+12-20 02:38:40.434  3268  3268 I ControlManos: prueba gesto control=true camara=true
+12-20 02:38:43.528  3268  3268 I ControlManos: prueba gesto control=true camara=true
+12-20 02:38:46.614  3268  3268 I ControlManos: prueba gesto control=true camara=true
+12-20 02:38:49.687  3268  3268 I ControlManos: prueba pausa control=true camara=true
+12-20 02:38:53.497  3268  3268 I ControlManos: prueba pausa control=true camara=true
+12-20 02:38:53.520  3268  3268 I ControlManos: camara lista
+12-20 02:39:08.298  3268  3268 I ControlManos: prueba arrastre control=true camara=true
+12-20 02:39:11.588  3268  3268 I ControlManos: prueba foto control=true camara=true
+12-20 02:39:19.037  3268  4767 I ControlManos: foto mano=true ms=1184
