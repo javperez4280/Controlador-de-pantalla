@@ -35,7 +35,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #bola video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);pointer-events:none;display:block}
 #puntero{position:fixed;left:-22px;top:-22px;width:44px;height:44px;border-radius:50%;border:4px solid var(--acento);background:#ffc83d33;pointer-events:none;z-index:40;display:none}
 #puntero i{position:absolute;inset:0;margin:auto;width:8px;height:8px;border-radius:50%;background:#fff}
-#puntero.toca{border-color:var(--toque);background:#ff6b4a99}
+#puntero.toca{border-color:var(--toque);background:#ff6b4a99}#puntero.frena{border-color:var(--suave);background:#a5c2b844}
 #ajustes{position:fixed;left:12px;right:12px;bottom:calc(70px + env(safe-area-inset-bottom));max-width:440px;margin:auto;padding:18px;border-radius:18px;background:#0b1916;border:1px solid var(--linea);z-index:25}
 #ajustes label{display:block;margin-bottom:14px}
 input[type=range]{width:100%;height:36px;accent-color:var(--acento)}
@@ -63,8 +63,8 @@ input[type=range]{width:100%;height:36px;accent-color:var(--acento)}
 <div id="estado" role="status">Mostrale la mano a la cámara</div>
 
 <div id="ajustes" hidden>
-  <label>Velocidad del puntero<input id="vel" type="range" min="1" max="2.6" step="0.1" value="1.6"></label>
-  <label>Facilidad para tocar<input id="sens" type="range" min="0.18" max="0.5" step="0.02" value="0.3"></label>
+  <label>Velocidad del puntero<input id="vel" type="range" min="0.2" max="1.8" step="0.1" value="1"></label>
+  <label>Facilidad para tocar<input id="sens" type="range" min="0.18" max="0.45" step="0.01" value="0.3"></label>
   <div><button id="pausar">Pausar</button><button id="cerrar">Cerrar</button></div>
 </div>
 <button id="bola" aria-label="Abrir ajustes"><video id="video" playsinline muted autoplay></video></button>
@@ -76,6 +76,10 @@ input[type=range]{width:100%;height:36px;accent-color:var(--acento)}
     <li><b>Mover:</b> mové la mano frente a la cámara.</li>
     <li><b>Tocar:</b> juntá el pulgar y el índice.</li>
     <li><b>Arrastrar:</b> dejalos juntos y mové la mano.</li>
+    <li><b>Reacomodar:</b> cerrá el puño, mové la mano y abrila.</li>
+    <li><b>Pantalla anterior:</b> juntá el pulgar y el dedo medio.</li>
+    <li><b>Bajar en la lista:</b> juntá el pulgar y el anular.</li>
+    <li><b>Volver a Globos:</b> hacé la V un segundo.</li>
   </ul>
   <button id="empezar">Activar cámara</button>
   <p id="aviso" role="status">Apoyá el celu a unos 40 cm. La imagen no sale de tu celu.</p>
@@ -122,40 +126,56 @@ $('empezar').onclick=async()=>{
   $('inicio').hidden=true;noApagar();
 };
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden)soltar(true);
+  if(document.hidden)olvidar();
   else if(detector){noApagar();video.play().catch(()=>{})}
 });
 
 /* ---------- De la mano al puntero ---------- */
-// Filtro One Euro: firme con la mano quieta, rápido cuando se mueve
-function filtro(){let x=null,d=0;return{
-  paso(v,dt){if(x===null){x=v;return v}
-    const a=fc=>{const r=2*Math.PI*fc*dt;return r/(r+1)};
-    d+=a(1)*((v-x)/dt-d);x+=a(1.1+0.006*Math.abs(d))*(v-x);return x},
-  cero(){x=null;d=0}}}
-const fx=filtro(),fy=filtro();
-let historial=[],ultimo=0,visto=0,apretado=false,desvio=[0,0];
+// Mismo motor que la app Android (MotorGestos.java): el puntero sigue los nudillos, no las puntas de los dedos
+const suave=v=>{v=lim(v,0,1);return v*v*(3-2*v)},alfa=(fc,dt)=>{const r=2*Math.PI*fc*dt;return r/(r+1)};
+const nuevoFiltro=()=>({v:0,d:0,ok:false});
+function filtrar(f,v,dt){if(!f.ok){f.v=v;f.d=0;f.ok=true;return v}   // One Euro
+  f.d+=alfa(1,dt)*((v-f.v)/dt-f.d);f.v+=alfa(1.2+5*Math.abs(f.d)/tam,dt)*(v-f.v);return f.v}
+let fx=nuevoFiltro(),fy=nuevoFiltro(),tam=1,ultimo=0,visto=0,apretado=false,arrastra=false,ancla=[0,0];
+let curX=-1,curY=-1,pinzaVista=0,cuadros=0,activa=0,abiertos=0,poseVista=0,poseDesde=0,poseUsada=false;
+function olvidar(){soltar(true);visto=0;fx=nuevoFiltro();fy=nuevoFiltro();pinzaVista=cuadros=activa=poseVista=0;
+  puntero.style.display='none';bola.classList.remove('mano')}
 function procesar(p,t,w,h){           // p = 21 puntos de la mano, o null
-  if(!p){
-    if(visto&&t-visto>300){soltar(true);visto=0;historial=[];fx.cero();fy.cero();puntero.style.display='none';bola.classList.remove('mano');estado.textContent='No veo la mano'}
-    return}
-  if(!visto)estado.textContent='Juntá pulgar e índice para tocar';
-  const dt=lim((t-ultimo)/1000,.005,.1);ultimo=t;visto=t;
-  const dist=(a,b)=>Math.hypot((p[a].x-p[b].x)*w,(p[a].y-p[b].y)*h);
-  const pinza=dist(4,8)/Math.max(dist(0,9),dist(5,17)*1.2,1);
-  const g=+$('vel').value;
-  const nx=1-(p[4].x+p[8].x)/2,ny=(p[4].y+p[8].y)/2;
-  let x=fx.paso(((nx-.5)*g+.5)*innerWidth,dt),y=fy.paso(((ny-.5)*g+.5)*innerHeight,dt);
-  historial.push([t,x,y]);while(historial.length>1&&t-historial[0][0]>110)historial.shift();
-  const u=+$('sens').value;
-  const antes=apretado;
-  if(!apretado&&pinza<u){apretado=true;desvio=[historial[0][1]-x,historial[0][2]-y]} // al cerrar los dedos la mano se corre: usa el punto previo
-  else if(apretado&&pinza>u*1.4)apretado=false;
-  if(antes||apretado){x+=desvio[0];y+=desvio[1]}
-  x=lim(x,1,innerWidth-2);y=lim(y,1,innerHeight-2);
-  puntero.style.display='block';puntero.style.transform=`translate(${x}px,${y}px)`;
-  puntero.classList.toggle('toca',apretado);bola.classList.add('mano');bola.classList.toggle('toca',apretado);
-  if(apretado&&!antes)bajar(x,y);else if(!apretado&&antes){mover(x,y);soltar(false)}else mover(x,y);
+  if(!p){if(visto&&t-visto>300){olvidar();estado.textContent='No veo la mano'}return}
+  const q=p.map(o=>[(1-o.x)*w/h,o.y]),dist=(a,b)=>Math.hypot(q[a][0]-q[b][0],q[a][1]-q[b][1]);
+  const ta=Math.max(dist(0,9),dist(5,17)*1.2,1e-4);
+  if(!visto){tam=ta;ultimo=t-33;estado.textContent='Juntá pulgar e índice para tocar';if(curX<0){curX=innerWidth/2;curY=innerHeight/2}}
+  const dt=lim((t-ultimo)/1000,.005,.1);ultimo=visto=t;tam+=(ta-tam)*.15;
+  const prom=i=>(q[5][i]+q[9][i]+q[13][i]+q[17][i])/4,primero=!fx.ok,ox=fx.v,oy=fy.v;
+  const nx=filtrar(fx,prom(0),dt),ny=filtrar(fy,prom(1),dt),dx=primero?0:(nx-ox)/tam,dy=primero?0:(ny-oy)/tam;
+  const d8=dist(4,8)/ta,d12=dist(4,12)/ta,d16=dist(4,16)/ta,u=+$('sens').value;
+  const recto=k=>dist(k,0)>dist(k-2,0)*1.15,doblado=k=>dist(k,0)<dist(k-2,0)*1.02;
+  const puno=[8,12,16,20].every(doblado);
+  // Gestos de juntar dedos: el índice manda aunque el medio quede cerca
+  if(activa){const z=[0,d8,d12,d16][activa];abiertos=z>u*1.45?abiertos+1:0;if(abiertos>=2)activa=pinzaVista=cuadros=0}
+  else{const c=puno?0:d8<u?1:d12<u*.9&&d8>u*1.4?2:d16<u*.9&&d8>u*1.4&&d12>u*1.3?3:0;
+    cuadros=c===pinzaVista?cuadros+1:1;pinzaVista=c;
+    if(c&&cuadros>=(c===1?2:4)){activa=c;abiertos=0;if(c===2)gesto('atras');if(c===3)gesto('deslizar')}}
+  const toca=activa===1,frena=puno&&!apretado;
+  if(!frena){const v=Math.hypot(dx,dy)/dt;let g=(.22+.62*suave((v-.5)/3.5))*suave((v-.03)/.12);
+    if(!apretado&&Math.min(d8,d12,d16)<u*1.7)g*=.3;
+    if(apretado&&!arrastra){if(Math.hypot(nx-ancla[0],ny-ancla[1])/tam>.16)arrastra=true;else g=0}
+    const k=g*$('vel').value*(innerWidth+innerHeight)/2;
+    curX=lim(curX+dx*k,1,innerWidth-2);curY=lim(curY+dy*k,1,innerHeight-2)}
+  const x=curX,y=curY;puntero.style.display='block';puntero.style.transform=`translate(${x}px,${y}px)`;
+  puntero.classList.toggle('frena',frena);bola.classList.add('mano');
+  if(toca&&!apretado){apretado=true;arrastra=false;ancla=[nx,ny];puntero.classList.add('toca');bola.classList.add('toca');bajar(x,y)}
+  else{mover(x,y);if(!toca&&apretado)soltar(false)}
+  let pose=0;if(!activa&&!pinzaVista&&recto(8)&&recto(12)&&doblado(16)&&doblado(20))pose=1;
+  if(pose!==poseVista){poseVista=pose;poseDesde=t;poseUsada=false}
+  if(pose&&!poseUsada&&t-poseDesde>800){poseUsada=true;gesto('inicio')}
+}
+function gesto(g){
+  const n=document.querySelectorAll('nav button'),i=[...n].findIndex(b=>b.dataset.ver===vista);
+  if(navigator.vibrate)navigator.vibrate(25);
+  if(g==='atras')n[(i+2)%3].click();
+  if(g==='inicio')n[0].click();
+  if(g==='deslizar'&&vista==='lista')$('lista').scrollBy({top:$('lista').clientHeight*.7,behavior:'smooth'});
 }
 
 /* ---------- Del puntero a toques en la página ---------- */
@@ -204,12 +224,12 @@ for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(agarre&&e.
 bola.onclick=()=>{if(arrastro){arrastro=false;return}
   if(pausado)pausar(false);else $('ajustes').hidden=!$('ajustes').hidden};
 function pausar(v){pausado=v;bola.classList.toggle('pausa',v);$('ajustes').hidden=true;
-  if(v){soltar(true);visto=0;fx.cero();fy.cero();historial=[];puntero.style.display='none';bola.classList.remove('mano')}
+  if(v)olvidar();
   estado.textContent=v?'En pausa. Tocá la pelotita con el dedo para seguir.':'Mostrale la mano a la cámara'}
 $('pausar').onclick=()=>pausar(true);
 $('cerrar').onclick=()=>$('ajustes').hidden=true;
-for(const id of['vel','sens']){try{const v=localStorage.getItem('manos-'+id);if(v)$(id).value=v}catch(e){}
-  $(id).addEventListener('input',()=>{try{localStorage.setItem('manos-'+id,$(id).value)}catch(e){}})}
+for(const id of['vel','sens']){try{const v=localStorage.getItem('manos2-'+id);if(v)$(id).value=v}catch(e){}
+  $(id).addEventListener('input',()=>{try{localStorage.setItem('manos2-'+id,$(id).value)}catch(e){}})}
 
 /* ---------- Pruebas ---------- */
 let vista='globos';

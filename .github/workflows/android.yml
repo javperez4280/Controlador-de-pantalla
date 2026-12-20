@@ -31,7 +31,7 @@ jobs:
           gradle --no-daemon assembleRelease $([ "$GITHUB_REF_NAME" = app-android ] && echo assembleDebug) 2>&1 | tee resultados/compilacion.txt
           cp app/build/outputs/apk/release/app-release.apk Control-con-manos.apk
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
-          { $BT/apksigner verify --print-certs -v Control-con-manos.apk; $BT/aapt2 dump badging Control-con-manos.apk | head -12; ls -l Control-con-manos.apk; } > resultados/apk.txt 2>&1
+          { $BT/apksigner verify --print-certs -v Control-con-manos.apk; $BT/aapt2 dump badging Control-con-manos.apk | head -12; unzip -l Control-con-manos.apk | grep -E "\.so|\.task"; ls -l Control-con-manos.apk; } > resultados/apk.txt 2>&1
       - name: Emulador
         if: github.ref_name == 'app-android'
         run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
