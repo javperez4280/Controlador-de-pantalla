@@ -64,6 +64,7 @@ public class MainActivity extends Activity {
         gesto("2. Mantené apretada la pelotita", "Tocá Modo juego. La app mira la pantalla, busca los botones y les pone un gesto a cada uno.");
         gesto("3. Revisá y jugá", "Arrastrá lo que esté corrido, ponele nombre si querés y tocá Listo. Te muestra la lista de controles, y queda guardada para ese juego.");
         gesto("Manos", "La izquierda camina y la derecha mira. Los botones se usan juntando el pulgar con otro dedo, con la V o con tres dedos.");
+        gesto("Botón Tarea", "Si a un botón le ponés el nombre Tarea, al usarlo pasa solo al puntero para que hagas la tarea con la mano.");
         gesto("Dos puños un segundo", "Cambia entre jugar y usar el puntero, por ejemplo para los menús del juego.");
         barra("Velocidad para mirar", "mirar", 50);
         texto("Ojo: algunos juegos en línea no permiten este tipo de ayudas y pueden bloquear la cuenta. Fijate sus reglas antes.", 14, 0xFFA5C2B8, false, 12);
