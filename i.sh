@@ -12,13 +12,15 @@ XY=$(adb shell cat /sdcard/u.xml | grep -o 'text="Prender la pelotita"[^>]*' | g
 adb shell input tap $XY; sleep 20; paso prendida
 adb shell am start -W -n $P/.JuegoPrueba; sleep 7; p --es que menu; sleep 2; foto 1menu; p --es que menu; sleep 1
 p --es que analizar; sleep 8; foto 2editor; paso analizada
-p --es que controles; sleep 2; foto 3controles; p --es que jugar; sleep 2; foto 4centrar
+p --es que nombrar --ei n 0 --es nombre Tarea; sleep 1; p --es que controles; sleep 2; foto 3controles; p --es que jugar; sleep 2; foto 4centrar
 p --es que manos --es i ab:0:0 --es d ab:0:0 --ei ms 2500; sleep 3; paso "centrado (nada apretado)"
 p --es que manos --es i ab:0:-.16 --es d ab:0:0 --ei ms 1200; sleep 2; paso "camina adelante y suelta"
 p --es que manos --es i ab:0:-.16 --es d ab:.14:0 --ei ms 1800; sleep 1; foto 5jugando; sleep 2; paso "camina y gira" 20
 p --es que manos --es i ab:.12:0 --es d p1:0:0 --ei ms 1200; sleep 2; paso "camina a la derecha y dispara"
 p --es que manos --es i p1:0:0 --es d p2:0:0 --ei ms 900; sleep 2; paso "izq indice + der medio"
-p --es que manos --es i puno:0:0 --es d puno:0:0 --ei ms 1300; sleep 2; foto 6pausa; paso "dos punos"
+p --es que manos --es i ab:0:0 --es d ab:0:0 --ei ms 500; sleep 1; p --es que manos --es i ab:0:0 --es d p1:0:0 --ei ms 700; sleep 2; foto 6tarea; paso "gesto tarea"
+p --es que manos --es i ab:0:0 --es d ab:0:0 --ei ms 500; sleep 1; p --es que manos --es i puno:0:0 --es d puno:0:0 --ei ms 1300; sleep 2; paso "dos punos vuelve"
+p --es que manos --es i ab:0:0 --es d ab:0:0 --ei ms 2500; sleep 3; p --es que manos --es i ab:0:-.16 --es d ab:0:0 --ei ms 900; sleep 2; paso "camina otra vez"
 p --es que manos --es i ab:0:0 --es d ab:0:0 --ei ms 400; sleep 1; p --es que manos --es i puno:0:0 --es d puno:0:0 --ei ms 1300; sleep 2
 p --es que manos --es i ab:0:0 --es d ab:0:0 --ei ms 2500; sleep 3; p --es que manos --es i ab:0:0 --es d p1:0:0 --ei ms 800; sleep 2; paso "volvio a jugar y dispara"
 p --es que salir; sleep 1; p --es que juego; sleep 3; foto 7guardado; p --es que salir; sleep 2
