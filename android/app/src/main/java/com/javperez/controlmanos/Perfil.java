@@ -17,12 +17,13 @@ public class Perfil {
     public static final String[] CORTOS = {"Der. índice", "Der. medio", "Der. anular", "Der. V", "Der. 3 dedos",
             "Izq. índice", "Izq. medio", "Izq. anular", "Izq. V", "Izq. 3 dedos"};
     static final int[] ORDEN = {0, 5, 1, 6, 2, 7, 3, 8, 4, 9};
-    public static final String[] NOMBRES = {"Disparar", "Saltar", "Apuntar", "Agacharse", "Recargar", "Correr", "Usar", "Golpear",
+    public static final String[] NOMBRES = {"Tarea", "Usar", "Disparar", "Saltar", "Apuntar", "Agacharse", "Recargar", "Correr", "Usar", "Golpear",
             "Cambiar arma", "Granada", "Construir", "Turbo", "Poder", "Mapa", "Mochila"};
 
     public static class Control {
         public int clase, gesto = -1, foto = -1;
         public String nombre;
+        public boolean tarea() { return "Tarea".equals(nombre); }   // aprieta y pasa al puntero
         public float x, y, r;                  // x,y de 0 a 1 en la pantalla; r en partes del lado corto
         public Control(int c, String n, float x, float y, float r) { clase = c; nombre = n; this.x = x; this.y = y; this.r = r; }
     }

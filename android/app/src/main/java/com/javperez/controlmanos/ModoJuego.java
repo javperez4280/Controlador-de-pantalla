@@ -191,7 +191,7 @@ final class ModoJuego implements MotorJuego.Salida {
             control(c, perfil.de(Perfil.PALANCA), "Caminar", "Mano izquierda: llevala hacia donde querés ir");
             if (perfil.tipo == Perfil.TRES_D) control(c, null, "Mirar", "Mano derecha: llevala hacia donde querés mirar. Si la dejás lejos, sigue girando");
         }
-        for (int g : Perfil.ORDEN) for (Perfil.Control b : perfil.controles) if (b.clase == Perfil.BOTON && b.gesto == g) control(c, b, b.nombre, Perfil.GESTOS[g]);
+        for (int g : Perfil.ORDEN) for (Perfil.Control b : perfil.controles) if (b.clase == Perfil.BOTON && b.gesto == g) control(c, b, b.nombre, Perfil.GESTOS[g] + (b.tarea() ? ". Después pasa al puntero para hacer la tarea" : ""));
         control(c, null, "Reacomodar una mano", "Cerrá el puño, movela y abrila");
         control(c, null, "Usar el puntero o volver a jugar", "Cerrá los dos puños un segundo");
         texto(c, "Para ver esto de nuevo, mantené apretada la pelotita.", 14, Vistas.GRIS);
@@ -307,7 +307,7 @@ final class ModoJuego implements MotorJuego.Salida {
         s.vibrar(45);
         if (estado == JUGANDO) {
             soltarTodo(); estado = PAUSADO; motor.pausar(true);
-            if (CamaraService.actual != null) CamaraService.actual.motor.reiniciar();
+            if (CamaraService.actual != null) { CamaraService.actual.motor.reiniciar(); CamaraService.actual.motor.esperar = true; }
             mensaje("Puntero activado. Cerrá los dos puños un segundo para volver a jugar"); final Ayudas a = ayudas;
             hilo.postDelayed(() -> { if (estado == PAUSADO && ayudas == a) mensaje(null); }, 3500);
         } else if (estado == PAUSADO) { s.sinPuntero(); estado = JUGANDO; motor.pausar(false); }
@@ -315,6 +315,8 @@ final class ModoJuego implements MotorJuego.Salida {
     void otraApp(String p) { if (estado == JUGANDO && !p.equals(paquete)) cambiar(); }
     void giro() { if (estado == NADA) return; soltarTodo(); sacarAyudas(); cerrar(); salir();
         Toast.makeText(s, "Giró la pantalla: volvé a activar el modo juego", Toast.LENGTH_LONG).show(); }
+    /** Solo para las pruebas. */
+    void nombrar(int i, String n) { int k = 0; for (Perfil.Control c : perfil.controles) if (c.clase == Perfil.BOTON && k++ == i) c.nombre = n; guardar(); }
     void salir() {
         cerrar(); soltarTodo(); sacarAyudas(); estado = NADA; perfil = null; s.verBola(true);
         if (CamaraService.actual != null) { CamaraService.actual.manos(1); CamaraService.actual.motor.reiniciar(); }
@@ -323,7 +325,7 @@ final class ModoJuego implements MotorJuego.Salida {
     /** Un dedo imaginario: Android recibe todos juntos, por tramos cortos, mientras estén apoyados. */
     private static class Dedo { boolean quiere, pulso, levantar; float x, y, px, py, bx, by; long quieto; GestureDescription.StrokeDescription trazo; }
     private Dedo[] dedos = new Dedo[0];
-    private boolean enviando;
+    private boolean enviando, tarea;
     private long ultimo;                                         // última vez que el motor avisó algo
     private Path barrido;
 
@@ -348,8 +350,13 @@ final class ModoJuego implements MotorJuego.Salida {
         for (Perfil.Control o : perfil.controles) {
             if (o.clase != Perfil.BOTON || i >= dedos.length) continue;
             d = dedos[i++]; boolean v = o.gesto >= 0 && b[o.gesto];
-            if (v && !d.quiere) d.pulso = true;
+            if (v && !d.quiere) { d.pulso = true; if (o.tarea()) tarea = true; }
             d.quiere = v; d.x = d.bx = o.x * t.x; d.y = d.by = o.y * t.y;
+        }
+        if (tarea) {                       // la tarea abre otra pantalla: se hace con el puntero
+            tarea = false;
+            hilo.postDelayed(() -> { if (estado != JUGANDO) return; cambiar(); Log.i("ControlManos", "tarea: puntero");
+                mensaje("Hacé la tarea con el puntero. Cerrá los dos puños para volver a caminar"); }, 300);
         }
         if (ayudas != null) ayudas.estado(px, py, b);
         if (!enviando) tramo();

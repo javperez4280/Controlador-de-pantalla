@@ -24,6 +24,7 @@ public class PruebaReceiver extends BroadcastReceiver {
         else if ("juego".equals(que)) c.juego.empezar(false);
         else if ("editor".equals(que)) c.juego.editor(null);
         else if ("controles".equals(que)) c.juego.controles();
+        else if ("nombrar".equals(que)) c.juego.nombrar(i.getIntExtra("n", 0), i.getStringExtra("nombre"));
         else if ("jugar".equals(que)) c.juego.jugar();
         else if ("salir".equals(que)) c.juego.salir();
         else if ("manos".equals(que)) ManosFalsas.mostrar(i.getStringExtra("i"), i.getStringExtra("d"), i.getIntExtra("ms", 1000));
