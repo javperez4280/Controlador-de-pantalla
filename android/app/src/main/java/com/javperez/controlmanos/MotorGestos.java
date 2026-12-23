@@ -27,6 +27,7 @@ public class MotorGestos {
     private long calDesde;
     private final java.util.ArrayList<Float> calX = new java.util.ArrayList<>(), calY = new java.util.ArrayList<>();
 
+    public volatile boolean esperar;
     private static final int NADA = 0, INDICE = 1, MEDIO = 2, ANULAR = 3;
     private final Salida salida;
     private float ancho = 1, alto = 1, x = -1, y = -1;
@@ -155,6 +156,7 @@ public class MotorGestos {
     }
 
     private void pinza(float d8, float d12, float d16, float u, boolean puno, boolean solo) {
+        if (esperar) { if (d8 > u + .11f && d12 > u + .11f) esperar = false; else return; }   // primero hay que soltar los dedos
         if (pinzaActiva != NADA) {
             float d = pinzaActiva == INDICE ? d8 : pinzaActiva == MEDIO ? d12 : d16;
             abiertos = d > u + .11f ? abiertos + 1 : 0;

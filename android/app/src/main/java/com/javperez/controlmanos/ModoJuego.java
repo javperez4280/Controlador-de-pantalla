@@ -307,7 +307,7 @@ final class ModoJuego implements MotorJuego.Salida {
         s.vibrar(45);
         if (estado == JUGANDO) {
             soltarTodo(); estado = PAUSADO; motor.pausar(true);
-            if (CamaraService.actual != null) CamaraService.actual.motor.reiniciar();
+            if (CamaraService.actual != null) { CamaraService.actual.motor.reiniciar(); CamaraService.actual.motor.esperar = true; }
             mensaje("Puntero activado. Cerrá los dos puños un segundo para volver a jugar"); final Ayudas a = ayudas;
             hilo.postDelayed(() -> { if (estado == PAUSADO && ayudas == a) mensaje(null); }, 3500);
         } else if (estado == PAUSADO) { s.sinPuntero(); estado = JUGANDO; motor.pausar(false); }

@@ -17,8 +17,8 @@ p --es que manos --es i ab:0:0 --es d ab:0:0 --ei ms 2500; sleep 3; paso "centra
 p --es que manos --es i ab:0:-.16 --es d ab:0:0 --ei ms 1200; sleep 2; paso "camina adelante y suelta"
 p --es que manos --es i ab:0:-.16 --es d ab:.14:0 --ei ms 1800; sleep 1; foto 5jugando; sleep 2; paso "camina y gira" 20
 p --es que manos --es i ab:.12:0 --es d p1:0:0 --ei ms 1200; sleep 2; paso "camina a la derecha y dispara"
-p --es que manos --es i p1:0:0 --es d p2:0:0 --ei ms 900; sleep 2; paso "izq indice + der medio"
-p --es que manos --es i ab:0:0 --es d ab:0:0 --ei ms 500; sleep 1; p --es que manos --es i ab:0:0 --es d p1:0:0 --ei ms 700; sleep 2; foto 6tarea; paso "gesto tarea"
+p --es que manos --es i ab:0:0 --es d p1:0:0 --ei ms 900; sleep 2; foto 6tarea; paso "sigue apretado en el puntero: no toca"
+p --es que manos --es i ab:0:0 --es d ab:0:0 --ei ms 500; sleep 1; paso "suelta"
 p --es que manos --es i ab:0:0 --es d ab:0:0 --ei ms 500; sleep 1; p --es que manos --es i puno:0:0 --es d puno:0:0 --ei ms 1300; sleep 2; paso "dos punos vuelve"
 p --es que manos --es i ab:0:0 --es d ab:0:0 --ei ms 2500; sleep 3; p --es que manos --es i ab:0:-.16 --es d ab:0:0 --ei ms 900; sleep 2; paso "camina otra vez"
 p --es que manos --es i ab:0:0 --es d ab:0:0 --ei ms 400; sleep 1; p --es que manos --es i puno:0:0 --es d puno:0:0 --ei ms 1300; sleep 2
