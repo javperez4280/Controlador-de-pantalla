@@ -5,8 +5,8 @@ import java.util.List;
 
 /** Los controles de un juego: dónde están en la pantalla y con qué gesto se usan. No depende de Android. */
 public class Perfil {
-    public static final int TRES_D = 0, DOS_D = 1, DESLIZAR = 2;
-    public static final String[] TIPOS = {"3D (caminar y mirar)", "2D con palanca", "De deslizar"};
+    public static final int TRES_D = 0, DOS_D = 1, DESLIZAR = 2, BOTONES = 3;
+    public static final String[] TIPOS = {"3D (caminar y mirar)", "2D con palanca", "De deslizar", "Solo botones"};
     public static final int PALANCA = 0, MIRAR = 1, BOTON = 2;
     /** Cuatro o cinco por mano; el orden de ORDEN reparte primero los más cómodos. */
     public static final String[] GESTOS = {
@@ -22,7 +22,8 @@ public class Perfil {
 
     public static class Control {
         public int clase, gesto = -1, foto = -1;
-        public String nombre;
+        public String nombre, ayuda = "";
+        public boolean visto;            // lo encontró en la pantalla
         public boolean tarea() { return "Tarea".equals(nombre); }   // aprieta y pasa al puntero
         public float x, y, r;                  // x,y de 0 a 1 en la pantalla; r en partes del lado corto
         public Control(int c, String n, float x, float y, float r) { clase = c; nombre = n; this.x = x; this.y = y; this.r = r; }
@@ -30,6 +31,8 @@ public class Perfil {
 
     public String nombre = "Juego";
     public int tipo = TRES_D;
+    public boolean conocido;               // salió del catálogo de juegos
+    public boolean palanca() { return tipo == TRES_D || tipo == DOS_D; }
     public final List<Control> controles = new ArrayList<>();
 
     public Control de(int clase) { for (Control c : controles) if (c.clase == clase) return c; return null; }
@@ -53,7 +56,7 @@ public class Perfil {
     public String texto() {
         StringBuilder s = new StringBuilder(limpio(nombre)).append('\t').append(tipo);
         for (Control c : controles) s.append('\n').append(c.clase).append('\t').append(limpio(c.nombre)).append('\t').append(c.x).append('\t')
-                .append(c.y).append('\t').append(c.r).append('\t').append(c.gesto).append('\t').append(c.foto);
+                .append(c.y).append('\t').append(c.r).append('\t').append(c.gesto).append('\t').append(c.foto).append('\t').append(c.ayuda.replaceAll("[\t\n]", " "));
         return s.toString();
     }
     public static Perfil leer(String t) {
@@ -63,7 +66,7 @@ public class Perfil {
             for (int i = 1; i < l.length; i++) {
                 a = l[i].split("\t");
                 Control c = new Control(Integer.parseInt(a[0]), a[1], Float.parseFloat(a[2]), Float.parseFloat(a[3]), Float.parseFloat(a[4]));
-                c.gesto = Integer.parseInt(a[5]); c.foto = Integer.parseInt(a[6]); p.controles.add(c);
+                c.gesto = Integer.parseInt(a[5]); c.foto = Integer.parseInt(a[6]); if (a.length > 7) c.ayuda = a[7]; p.controles.add(c);
             }
             return p;
         } catch (RuntimeException e) { return null; }

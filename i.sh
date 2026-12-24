@@ -25,6 +25,9 @@ p --es que manos --es i ab:0:0 --es d ab:0:0 --ei ms 400; sleep 1; p --es que ma
 p --es que manos --es i ab:0:0 --es d ab:0:0 --ei ms 2500; sleep 3; p --es que manos --es i ab:0:0 --es d p1:0:0 --ei ms 800; sleep 2; paso "volvio a jugar y dispara"
 p --es que salir; sleep 1; p --es que juego; sleep 3; foto 7guardado; p --es que salir; sleep 2
 adb shell input keyevent HOME; sleep 2; p --es que juego; sleep 2; foto 8sinjuego; paso "sin juego abierto"
+p --es que fingir --es p com.innersloth.spacemafia; adb shell am start -W -n $P/.JuegoPrueba; sleep 6; p --es que analizar; sleep 9; foto 9amongus; paso "reconoce among us"
+p --es que jugar; sleep 2; p --es que manos --es i ab:0:0 --es d ab:0:0 --ei ms 2500; sleep 3; p --es que manos --es i ab:0:0 --es d p2:0:0 --ei ms 900; sleep 2; paso "among us: segundo gesto (reportar)"
+p --es que manos --es i ab:0:0 --es d ab:0:0 --ei ms 500; sleep 1; p --es que manos --es i ab:0:0 --es d p1:0:0 --ei ms 900; sleep 2; foto 10tarea; paso "among us: tarea"
 adb logcat -d -b crash | head -30 | sed 's/^/FATAL /'
 echo "VIVA $(adb shell pidof $P)"
 exit 0
