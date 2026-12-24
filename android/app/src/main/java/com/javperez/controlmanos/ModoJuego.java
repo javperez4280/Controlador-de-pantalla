@@ -68,6 +68,7 @@ final class ModoJuego implements MotorJuego.Salida {
     }
 
     /* ================= Analizar ================= */
+    static String fingir;
     private String titulo;
     void empezar(boolean deNuevo) {
         cerrar(); soltarTodo(); sacarAyudas();
@@ -84,6 +85,7 @@ final class ModoJuego implements MotorJuego.Salida {
             titulo = null;
             List<Perfil.Control> con = new ArrayList<>(); Point t = s.tamano();
             try { nodos(raiz, con, t, new int[]{0}, 0); } catch (RuntimeException e) { Log.w("ControlManos", "nodos", e); }
+            if (prueba && fingir != null) p = fingir;      // solo en las pruebas
             paquete = p;
             String nombre = titulo != null ? titulo : etiqueta(p);
             clave = p + (titulo != null ? "/" + titulo : "") + (t.x > t.y ? "|h" : "|v");
@@ -91,7 +93,7 @@ final class ModoJuego implements MotorJuego.Salida {
             if (CamaraService.actual != null) CamaraService.actual.manos(2);
             Perfil g = deNuevo ? null : Perfil.leer(guardados().getString(clave, ""));
             if (g != null) { perfil = g; controles(); return; }
-            mirar(nombre, con);
+            mirar(nombre, con, p);
         }, 350);
     }
     private String etiqueta(String p) {
@@ -120,7 +122,7 @@ final class ModoJuego implements MotorJuego.Salida {
     }
 
     private interface Foto { void lista(Bitmap b); }
-    private void mirar(String nombre, List<Perfil.Control> con) {
+    private void mirar(String nombre, List<Perfil.Control> con, String paq) {
         s.verBola(false);
         hilo.postDelayed(() -> foto(a -> hilo.postDelayed(() -> foto(b -> {
             s.verBola(true);
@@ -131,18 +133,24 @@ final class ModoJuego implements MotorJuego.Salida {
                     if (a == null) throw new IllegalStateException("sin captura");
                     float k = 800f / Math.max(a.getWidth(), a.getHeight()); int w = Math.round(a.getWidth() * k), h = Math.round(a.getHeight() * k);
                     List<Analizador.Circulo> cs = Analizador.circulos(puntos(a, w, h), b == null ? null : puntos(b, w, h), w, h);
-                    p = Analizador.perfil(nombre, cs, con, w, h);
+                    Perfil k2 = Catalogo.perfil(paq, cs, w, h);
+                    p = k2 != null ? k2 : Analizador.perfil(nombre, cs, con, w, h);
                     Log.i("ControlManos", "analisis circulos=" + cs.size() + " nombres=" + con.size() + " controles=" + p.controles.size() + " tipo=" + p.tipo);
                     recortes(p, a);
                 } catch (Throwable e) {
                     Log.w("ControlManos", "analizar", e);
-                    p = Analizador.perfil(nombre, new ArrayList<>(), con, t.x, t.y);
-                    aviso = "No pude mirar la pantalla. Agregá los botones a mano.";
+                    Perfil k2 = Catalogo.perfil(paq, new ArrayList<>(), t.x, t.y);
+                    p = k2 != null ? k2 : Analizador.perfil(nombre, new ArrayList<>(), con, t.x, t.y);
+                    aviso = k2 != null ? null : "No pude mirar la pantalla. Agregá los botones a mano.";
                 }
                 int n = 0; for (Perfil.Control c : p.controles) if (c.clase == Perfil.BOTON) n++;
                 if (aviso == null) aviso = n == 0 ? "No encontré botones. Agregalos a mano." : "Encontré " + n + (n == 1 ? " botón" : " botones") + ". Arrastrá los que estén corridos.";
                 final Perfil q = p; final String z = aviso;
-                hilo.post(() -> { if (estado != PREPARANDO) return; perfil = q; editor(z); });
+                if (q.conocido) {                   // juego conocido: directo a la lista, sin calibrar nada
+                    int v = 0; for (Perfil.Control c : q.controles) if (c.visto) v++;
+                    Log.i("ControlManos", "catalogo " + q.nombre + " controles=" + q.controles.size() + " acomodados=" + v);
+                    hilo.post(() -> { if (estado != PREPARANDO) return; perfil = q; guardar(); controles("Reconocí " + q.nombre + " y puse todos sus controles. Si alguno queda corrido, tocá Cambiar."); });
+                } else hilo.post(() -> { if (estado != PREPARANDO) return; perfil = q; editor(z); });
             }).start();
         }), 1200)), 450);
     }
@@ -181,17 +189,20 @@ final class ModoJuego implements MotorJuego.Salida {
     private void guardar() { if (perfil != null) guardados().edit().putString(clave, perfil.texto()).apply(); }
 
     /* ================= Lista de controles ================= */
-    void controles() {
+    void controles() { controles(null); }
+    void controles(String aviso) {
         if (perfil == null) return;
         LinearLayout c = caja("Controles de " + perfil.nombre);
+        if (aviso != null) texto(c, aviso, 15, 0xFFEEF6EE);
         LinearLayout f = fila(c);
         medio(f, "Jugar", v -> jugar()).setTextColor(Vistas.AMARILLO); medio(f, "Cambiar", v -> editor(null)); medio(f, "Salir", v -> salir());
-        if (perfil.tipo == Perfil.DESLIZAR) control(c, null, "Deslizar", "Mové la mano rápido hacia arriba, abajo o los costados, y volvé al centro");
+        if (perfil.tipo == Perfil.BOTONES) { }
+        else if (perfil.tipo == Perfil.DESLIZAR) control(c, null, "Deslizar", "Mové la mano rápido hacia arriba, abajo o los costados, y volvé al centro");
         else {
             control(c, perfil.de(Perfil.PALANCA), "Caminar", "Mano izquierda: llevala hacia donde querés ir");
             if (perfil.tipo == Perfil.TRES_D) control(c, null, "Mirar", "Mano derecha: llevala hacia donde querés mirar. Si la dejás lejos, sigue girando");
         }
-        for (int g : Perfil.ORDEN) for (Perfil.Control b : perfil.controles) if (b.clase == Perfil.BOTON && b.gesto == g) control(c, b, b.nombre, Perfil.GESTOS[g] + (b.tarea() ? ". Después pasa al puntero para hacer la tarea" : ""));
+        for (int g : Perfil.ORDEN) for (Perfil.Control b : perfil.controles) if (b.clase == Perfil.BOTON && b.gesto == g) control(c, b, b.nombre, Perfil.GESTOS[g] + (b.ayuda.isEmpty() ? b.tarea() ? ". Después pasa al puntero para hacer la tarea" : "" : ". " + b.ayuda));
         control(c, null, "Reacomodar una mano", "Cerrá el puño, movela y abrila");
         control(c, null, "Usar el puntero o volver a jugar", "Cerrá los dos puños un segundo");
         texto(c, "Para ver esto de nuevo, mantené apretada la pelotita.", 14, Vistas.GRIS);
@@ -223,7 +234,7 @@ final class ModoJuego implements MotorJuego.Salida {
         LinearLayout b = new LinearLayout(s); b.setOrientation(LinearLayout.VERTICAL); b.setPadding(dp(10), dp(8), dp(10), dp(8)); redondo(b, 0xF20B1916, 16);
         cartel = new TextView(s); cartel.setTextColor(0xFFEEF6EE); cartel.setTextSize(15); cartel.setGravity(Gravity.CENTER); b.addView(cartel);
         LinearLayout f = fila(b);
-        bTipo = medio(f, "", v -> { perfil.tipo = (perfil.tipo + 1) % 3; perfil.completar(); pintarEditor(null); });
+        bTipo = medio(f, "", v -> { perfil.tipo = (perfil.tipo + 1) % 4; perfil.completar(); pintarEditor(null); });
         medio(f, "Agregar", v -> {
             int g = perfil.gestoLibre(); if (g < 0) { pintarEditor("Ya usaste los diez gestos. Borrá un botón para agregar otro."); return; }
             Perfil.Control n = new Perfil.Control(Perfil.BOTON, "Botón nuevo", .5f, .6f, .06f); n.gesto = g; perfil.controles.add(n); elegido = n;
@@ -251,7 +262,7 @@ final class ModoJuego implements MotorJuego.Salida {
         abrir(c);
     }
     private boolean seVe(Perfil.Control c) {
-        return c.clase == Perfil.BOTON || perfil.tipo != Perfil.DESLIZAR && (c.clase == Perfil.PALANCA || perfil.tipo == Perfil.TRES_D);
+        return c.clase == Perfil.BOTON || perfil.palanca() && (c.clase == Perfil.PALANCA || perfil.tipo == Perfil.TRES_D);
     }
     private static final Paint P = new Paint(Paint.ANTI_ALIAS_FLAG);
     private void rotulo(Canvas c, String a, float x, float y, int fondo) {
@@ -299,7 +310,7 @@ final class ModoJuego implements MotorJuego.Salida {
         Log.i("ControlManos", "jugando " + clave);
     }
     @Override public void centrando(float a, boolean falta) {
-        mensaje(a >= 1 ? null : falta ? (perfil.tipo == Perfil.DESLIZAR ? "Mostrale la mano a la cámara" : "Mostrale las dos manos a la cámara")
+        mensaje(a >= 1 ? null : falta ? (!perfil.palanca() ? "Mostrale la mano a la cámara" : "Mostrale las dos manos a la cámara")
                 : "Dejá las manos quietas y cómodas " + Math.round(a * 100) + "%");
         if (a >= 1) s.vibrar(30);
     }
@@ -334,7 +345,7 @@ final class ModoJuego implements MotorJuego.Salida {
         Point t = s.tamano(); float k = Math.min(t.x, t.y);
         long ya = ultimo = android.os.SystemClock.uptimeMillis();
         Dedo d = dedos[0]; Perfil.Control c = perfil.de(Perfil.PALANCA);
-        if (c != null && perfil.tipo != Perfil.DESLIZAR) {
+        if (c != null && perfil.palanca()) {
             d.bx = c.x * t.x; d.by = c.y * t.y;
             if (px != 0 || py != 0) { d.quiere = true; d.quieto = ya; } else if (ya - d.quieto > 120) d.quiere = false;
             d.x = d.bx + px * c.r * k; d.y = d.by + py * c.r * k;
@@ -427,7 +438,7 @@ final class ModoJuego implements MotorJuego.Salida {
                 if (o.clase == Perfil.BOTON && o.gesto >= 0) {
                     if (b[o.gesto]) { P.setStyle(Paint.Style.STROKE); P.setStrokeWidth(dp(4)); P.setColor(Vistas.ROJO); c.drawCircle(x, y, r + dp(3), P); }
                     rotulo(c, Perfil.CORTOS[o.gesto], x, y + r + dp(12), b[o.gesto] ? 0xFFC2452A : 0x99000000);
-                } else if (o.clase == Perfil.PALANCA && perfil.tipo != Perfil.DESLIZAR && (px != 0 || py != 0)) {
+                } else if (o.clase == Perfil.PALANCA && perfil.palanca() && (px != 0 || py != 0)) {
                     P.setStyle(Paint.Style.FILL); P.setColor(0xBBFFC83D); c.drawCircle(x + px * r, y + py * r, dp(9), P);
                 }
             }

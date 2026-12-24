@@ -64,7 +64,7 @@ public class MotorJuego {
         if (n == 1) {
             boolean es = ci && cd ? lejos(izq, cx[0], cy[0]) < lejos(der, cx[0], cy[0]) : ci ? lejos(izq, cx[0], cy[0]) < izq.tam * 2
                     : cd ? lejos(der, cx[0], cy[0]) >= der.tam * 2 : cx[0] < aspecto / 2;
-            if (tipo == Perfil.DESLIZAR && !ci) es = false;
+            if ((tipo == Perfil.DESLIZAR || tipo == Perfil.BOTONES) && !ci) es = false;
             a = es ? 0 : -1; b = es ? -1 : 0;
         }
         mano(izq, a < 0 ? null : q[a], a < 0 ? null : w[a], a < 0 ? 0 : cx[a], a < 0 ? 0 : cy[a], dt, ms);
@@ -106,7 +106,7 @@ public class MotorJuego {
     private static float lejos(Mano o, float x, float y) { return (float) Math.hypot(o.x - x, o.y - y); }
 
     private void pasoCentrar(float dt) {
-        boolean dos = tipo != Perfil.DESLIZAR, listo = dos ? izq.visto && der.visto : izq.visto || der.visto;
+        boolean dos = tipo == Perfil.TRES_D || tipo == Perfil.DOS_D, listo = dos ? izq.visto && der.visto : izq.visto || der.visto;
         boolean quieta = Math.hypot(izq.dx, izq.dy) < .12 && Math.hypot(der.dx, der.dy) < .12;
         if (listo && quieta && !(izq.puno || der.puno)) {
             avance += dt / 1.2f;
